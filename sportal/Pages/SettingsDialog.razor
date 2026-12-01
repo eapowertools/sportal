@@ -7,33 +7,88 @@
 @inject IMatToaster Toaster
 
 <MatDialog Id="settingsDialog" @bind-IsOpen="@DialogIsOpen">
-    <MatDialogTitle>QCS Tenant Settings</MatDialogTitle>
-    <MatDialogContent>
-        <p>
-            <MatTable Items="@tenants" class="mat-elevation-z5">
-                <MatTableHeader>
-                    <th>Hostname</th>
-                    <th>Api Key</th>
-                </MatTableHeader>
-                <MatTableRow>
-                    <td>@context.Hostname</td>
-                    <td>@context.ApiKey</td>
-                </MatTableRow>
-            </MatTable>
-            <MatButton Dense="true" OnClick="@AddTenant">Add Tenant</MatButton>
-        </p>
+    <div class="sp-dialog">
+        <header class="sp-dialog-header">
+            <span class="sp-eyebrow">Settings</span>
+            <h2 class="sp-dialog-title">Qlik Cloud tenants</h2>
+            <p class="sp-dialog-subtitle">The tenants Sportal can sign your demo users in to.</p>
+        </header>
 
+        <MatDialogContent>
+            <section class="sp-section">
+                <div class="sp-section-heading">
+                    <h3>Connected tenants</h3>
+                    <span class="sp-count">@(tenants?.Length ?? 0)</span>
+                </div>
 
-    </MatDialogContent>
-    <MatDialogActions>
-        @if (GlobalSettings.ENABLE_CERTIFICATE_EXPORT)
-        {
-            <MatButton Id="exportCertificateButton" @onclick="DownloadCertificate">Export Certificate</MatButton>
-        }
-        <MatButton Id="refreshUsersButton" OnClick="@RefreshUsers">Refresh Users</MatButton>
+                @if (tenants == null || tenants.Length == 0)
+                {
+                    <div class="sp-empty">
+                        <MatIcon Icon="cloud_off"></MatIcon>
+                        <p><strong>No tenants yet</strong></p>
+                        <p>Add a tenant below to start impersonating users.</p>
+                    </div>
+                }
+                else
+                {
+                    <table class="sp-table">
+                        <thead>
+                            <tr>
+                                <th>Hostname</th>
+                                <th>API key</th>
+                                @if (GlobalSettings.ENABLE_CERTIFICATE_EXPORT)
+                                {
+                                    <th class="sp-actions">Certificate</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var tenant in tenants)
+                            {
+                                <tr>
+                                    <td class="sp-host">
+                                        <span class="sp-dot"></span>@tenant.Hostname
+                                    </td>
+                                    <td class="sp-key">@MaskKey(tenant.ApiKey)</td>
+                                    @if (GlobalSettings.ENABLE_CERTIFICATE_EXPORT)
+                                    {
+                                        <td class="sp-actions">
+                                            <button class="sp-icon-btn" title="Export certificate" @onclick="@(() => DownloadCertificate(tenant.Hostname))">
+                                                <MatIcon Icon="file_download"></MatIcon>
+                                            </button>
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </section>
 
-        <MatButton OnClick="@(e => { dialogIsOpen = false; })">Close</MatButton>
-    </MatDialogActions>
+            <section class="sp-section sp-add">
+                <h3>Add a tenant</h3>
+                <div class="sp-form">
+                    <label class="sp-field">
+                        <span>Hostname</span>
+                        <input type="text" placeholder="yourtenant.us.qlikcloud.com" @bind="hostname" @bind:event="oninput" />
+                    </label>
+                    <label class="sp-field">
+                        <span>API key</span>
+                        <input type="password" placeholder="Paste an API key" autocomplete="off" @bind="apiKey" @bind:event="oninput" />
+                    </label>
+                    <button class="sp-btn sp-btn-primary" disabled="@(!CanAddTenant)" @onclick="AddTenant">
+                        <MatIcon Icon="add"></MatIcon>Add tenant
+                    </button>
+                </div>
+            </section>
+        </MatDialogContent>
+
+        <footer class="sp-dialog-footer">
+            
+            <span class="sp-spacer"></span>
+            <button class="sp-btn sp-btn-dark" @onclick="@(e => { dialogIsOpen = false; })">Close</button>
+        </footer>
+    </div>
 </MatDialog>
 
 <MatIconButton Id="settingsButton" Icon="settings" OnClick="@OpenDialog" Raised="true"></MatIconButton>
@@ -79,16 +134,7 @@
     private void OpenDialog()
     {
         dialogIsOpen = true;
-    }
-
-    private void SaveClick()
-    {
-        @* tenantData.Hostname = hostname;
-        tenantData.Issuer = jwtIssuer;
-        tenantData.KeyID = jwtKeyID; *@
-        dialogIsOpen = false;
-        JWTServiceInstance.SaveUpdatedTenantData(hostname, "", jwtIssuer, jwtKeyID);
-    }
+    } 
 
     private async void RefreshUsers()
     {
@@ -97,21 +143,50 @@
         await JSRuntime.InvokeAsync<string>("blazorExtensions.Refresh");
     }
 
-    private async Task DownloadCertificate()
+    private async Task DownloadCertificate(string tenantHostname)
     {
-        var fileStream = JWTServiceInstance.GetCertificateFilestream();
-        var fileName = "sportalCertificate.pfx";
+        try
+        {
+            var fileStream = JWTServiceInstance.GetCertificateFilestream(tenantHostname);
+            var fileName = $"sportal-{tenantHostname.Replace(':', '_')}.pfx";
 
-        using var streamRef = new DotNetStreamReference(stream: fileStream);
+            using var streamRef = new DotNetStreamReference(stream: fileStream);
 
-        await JSRuntime.InvokeVoidAsync("blazorExtensions.DownloadFileFromStream", fileName, streamRef);
+            await JSRuntime.InvokeVoidAsync("blazorExtensions.DownloadFileFromStream", fileName, streamRef);
+        }
+        catch (Exception ex)
+        {
+            Toaster.Add(ex.Message, MatToastType.Danger, "Couldn't export certificate");
+        }
+    }
+
+    private bool CanAddTenant =>
+        !string.IsNullOrWhiteSpace(hostname) && !string.IsNullOrWhiteSpace(apiKey);
+
+    private static string MaskKey(string key)
+    {
+        if (string.IsNullOrEmpty(key))
+            return "—";
+        return key.Length <= 4 ? "••••" : "•••• •••• " + key[^4..];
     }
 
     private async Task AddTenant()
     {
-        JWTServiceInstance.AddNewTenant(hostname, apiKey);
-        tenants = await JWTServiceInstance.GetTenantDataAsync();
-        return;
+        if (!CanAddTenant)
+            return;
+
+        try
+        {
+            TenantData added = JWTServiceInstance.AddNewTenant(hostname, apiKey);
+            tenants = await JWTServiceInstance.GetTenantDataAsync();
+            Toaster.Add($"Added {added.Hostname}", MatToastType.Success, "Tenant added");
+            hostname = string.Empty;
+            apiKey = string.Empty;
+        }
+        catch (Exception ex)
+        {
+            Toaster.Add(ex.Message, MatToastType.Danger, "Couldn't add tenant");
+        }
     }
 }
 

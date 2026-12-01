@@ -15,7 +15,7 @@ namespace sportal.Services
 	{
 		private Tenants _tenants = null;
 
-		private X509Certificate2 _certificate;
+		private readonly object _tenantsLock = new object();
 
 		public JWTService(UserService userService)
 		{
@@ -79,7 +79,7 @@ namespace sportal.Services
 		public string GenerateToken(TenantData td, User user)
 		{
 			var tokenHandler = new JwtSecurityTokenHandler();
-			RsaSecurityKey securityKey = new RsaSecurityKey(RSACertificateExtensions.GetRSAPrivateKey(_certificate));
+			RsaSecurityKey securityKey = new RsaSecurityKey(td.X509.GetRSAPrivateKey());
 			securityKey.KeyId = td.KeyID;
 			var signingCredentials = new SigningCredentials(securityKey, SecurityAlgorithms.RsaSha256);
 
@@ -116,7 +116,8 @@ namespace sportal.Services
 
 		public async Task<LoginObject> GetLoginObjectAsync(string tenantHostname, User u)
 		{
-			TenantData td = _tenants.GetTenant(tenantHostname);
+			TenantData td = _tenants.GetTenant(tenantHostname)
+				?? throw new InvalidOperationException($"No tenant named '{tenantHostname}' has been added.");
 			Task<LoginObject> loginObjectTask = new Task<LoginObject>(() =>
 			{
 				LoginObject loginObject = new LoginObject() { Hostname = td.Hostname, WebIntegrationID = td.WebIntegrationID };
@@ -133,32 +134,51 @@ namespace sportal.Services
 			return Task.FromResult(_tenants.AllTenants);
 		}
 
-		public void SaveUpdatedTenantData(string hostname, string webIntegrationID, string jwtIssuer, string jwtKeyID)
+		public Stream GetCertificateFilestream(string tenantHostname)
 		{
-			// Task<TenantData> saveTenantDataTask = new Task<TenantData>(() =>
-			// {
-			// 	// _tenantData.Hostname = hostname;
-			// 	// _tenantData.WebIntegrationID = webIntegrationID;
-			// 	// _tenantData.Issuer = jwtIssuer;
-			// 	// _tenantData.KeyID = jwtKeyID;
-			// 	SaveTenantData();
-			// 	// return _tenantData;
-			// });
-			// saveTenantDataTask.Start();
-
-			return;
-		}
-
-		public Stream GetCertificateFilestream()
-		{
-			byte[] certificateByteArray = _certificate.Export(X509ContentType.Pfx);
+			TenantData td = _tenants.GetTenant(tenantHostname)
+				?? throw new InvalidOperationException($"No tenant named '{tenantHostname}' has been added.");
+			byte[] certificateByteArray = td.X509.Export(X509ContentType.Pfx);
 			var fileStream = new MemoryStream(certificateByteArray);
 			return fileStream;
 		}
 
-		internal void AddNewTenant(string hostname, string apiKey)
+		internal TenantData AddNewTenant(string hostname, string apiKey)
 		{
-			throw new NotImplementedException();
+			string normalizedHost = hostname.ToLower();
+			if (string.IsNullOrWhiteSpace(apiKey))
+			{
+				throw new ArgumentException("An API key is required.");
+			}
+
+			lock (_tenantsLock)
+			{
+				if (_tenants.GetTenant(normalizedHost) != null)
+				{
+					throw new InvalidOperationException($"'{normalizedHost}' has already been added.");
+				}
+
+				using X509Certificate2 certificate = GenerateCertificate();
+				TenantData newTenant = new TenantData()
+				{
+					Hostname = normalizedHost,
+					ApiKey = apiKey.Trim(),
+					Certificate = certificate.Export(X509ContentType.Pkcs12)
+				};
+
+				_tenants.AddTenant(newTenant);
+				SaveTenantData();
+				return newTenant;
+			}
+		}
+
+		internal void DeleteTenant(string hostname)
+		{
+			lock (_tenantsLock)
+			{
+				_tenants.DeleteTenant(hostname);
+				SaveTenantData();
+			}
 		}
 	}
 }

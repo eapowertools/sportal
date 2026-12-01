@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 
 namespace sportal.Data
@@ -15,25 +15,14 @@ namespace sportal.Data
 
 		public TenantData GetTenant(string hostname)
 		{
-			return this.AllTenants.FirstOrDefault(t => t.Hostname == hostname);
+			return this.AllTenants.FirstOrDefault(t => string.Equals(t.Hostname, hostname, StringComparison.OrdinalIgnoreCase));
 		}
 
 		public void DeleteTenant(string hostname)
 		{
-			if (AllTenants.Length == 0)
-			{
-				return;
-			}
-			TenantData[] newTenants = new TenantData[AllTenants.Length - 1];
-			int newTenantsCounter = 0;
-			for (int i = 0; i < AllTenants.Length; i++)
-			{
-				if (AllTenants[i].Hostname != hostname)
-				{
-					newTenants[newTenantsCounter] = AllTenants[i];
-					newTenantsCounter++;
-				}
-			}
+			this.AllTenants = this.AllTenants
+				.Where(t => !string.Equals(t.Hostname, hostname, StringComparison.OrdinalIgnoreCase))
+				.ToArray();
 		}
 
 		public void AddTenant(TenantData newTenant)
