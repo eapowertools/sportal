@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
 using System.IO;
 using System.Security.Claims;
@@ -16,6 +17,10 @@ namespace sportal.Services
 		private Tenants _tenants = null;
 
 		private readonly object _tenantsLock = new object();
+
+		// Hostnames with a delete in progress. Shared across all browser sessions;
+		// only read or changed while holding _tenantsLock.
+		private readonly HashSet<string> _deletingHosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
 		public JWTService(UserService userService)
 		{
@@ -153,6 +158,10 @@ namespace sportal.Services
 
 			lock (_tenantsLock)
 			{
+				if (_deletingHosts.Contains(normalizedHost))
+				{
+					throw new InvalidOperationException($"'{normalizedHost}' is still being deleted. Try again once it's gone.");
+				}
 				if (_tenants.GetTenant(normalizedHost) != null)
 				{
 					throw new InvalidOperationException($"'{normalizedHost}' has already been added.");
@@ -172,12 +181,47 @@ namespace sportal.Services
 			}
 		}
 
-		internal void DeleteTenant(string hostname)
+		internal async Task DeleteTenantAsync(string hostname)
+		{
+			TenantData tenant;
+			lock (_tenantsLock)
+			{
+				tenant = _tenants.GetTenant(hostname)
+					?? throw new InvalidOperationException($"No tenant named '{hostname}' has been added.");
+				if (!_deletingHosts.Add(tenant.Hostname))
+				{
+					throw new InvalidOperationException($"'{tenant.Hostname}' is already being deleted.");
+				}
+			}
+
+			try
+			{
+				// TODO: long-running cleanup for this tenant goes here (e.g. calls to the
+				// tenant's APIs using tenant.ApiKey). Keep it async (await ...), not blocking,
+				// so the UI stays responsive and the spinner keeps animating.
+				// If this throws, the tenant is kept and can be deleted again.
+				await Task.Delay(5000);
+
+				lock (_tenantsLock)
+				{
+					_tenants.DeleteTenant(tenant.Hostname);
+					SaveTenantData();
+				}
+			}
+			finally
+			{
+				lock (_tenantsLock)
+				{
+					_deletingHosts.Remove(tenant.Hostname);
+				}
+			}
+		}
+
+		internal bool IsDeleting(string hostname)
 		{
 			lock (_tenantsLock)
 			{
-				_tenants.DeleteTenant(hostname);
-				SaveTenantData();
+				return _deletingHosts.Contains(hostname);
 			}
 		}
 	}

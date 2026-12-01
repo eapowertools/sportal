@@ -307,7 +307,7 @@ h6 {
 
 .sp-host {
     font-weight: bold;
-    word-break: break-all;
+    overflow-wrap: anywhere;
 }
 
 .sp-dot {
@@ -346,9 +346,110 @@ h6 {
     cursor: pointer;
 }
 
-.sp-icon-btn:hover {
+.sp-icon-btn:hover:not(:disabled) {
     background: #E6F5ED;
     color: #007A38;
+}
+
+.sp-icon-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.sp-icon-btn + .sp-icon-btn {
+    margin-left: 4px;
+}
+
+.sp-icon-btn-danger {
+    color: #8A94A6;
+}
+
+.sp-icon-btn-danger:hover:not(:disabled) {
+    background: #FDECEC;
+    color: #D0352C;
+}
+
+.sp-icon-btn-busy {
+    cursor: progress;
+}
+
+.sp-spinner {
+    width: 18px;
+    height: 18px;
+    border: 2px solid #C4CFDA;
+    border-top-color: #009845;
+    border-radius: 50%;
+    animation: sp-spin 0.8s linear infinite;
+}
+
+@keyframes sp-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.sp-row-busy td {
+    color: #8A94A6;
+}
+
+.sp-row-busy .sp-dot {
+    background: #C4CFDA;
+}
+
+.sp-row-confirm td {
+    background: #FFF6F5;
+}
+
+.sp-confirm {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sp-confirm-text {
+    font-size: 14px;
+    font-weight: bold;
+    color: #D0352C;
+}
+
+.sp-btn-sm {
+    height: 30px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1.5px solid transparent;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.sp-btn-ghost {
+    background: transparent;
+    color: #1C355e;
+    border-color: #C4CFDA;
+}
+
+.sp-btn-ghost:hover {
+    border-color: #1C355e;
+}
+
+.sp-btn-danger {
+    background: #D0352C;
+    color: #fff;
+}
+
+.sp-btn-danger:hover {
+    background: #A82A23;
+}
+
+.sp-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
 }
 
 .sp-empty {

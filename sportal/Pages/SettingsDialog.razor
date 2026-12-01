@@ -37,28 +37,48 @@
                                 <tr>
                                     <th>Hostname</th>
                                     <th>API key</th>
-                                    @if (GlobalSettings.ENABLE_CERTIFICATE_EXPORT)
-                                    {
-                                        <th class="sp-actions">Certificate</th>
-                                    }
+                                    <th class="sp-actions"><span class="sp-visually-hidden">Actions</span></th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach (var tenant in tenants)
                                 {
-                                    <tr>
+                                    bool isDeleting = deletingTenants.Contains(tenant.Hostname) || JWTServiceInstance.IsDeleting(tenant.Hostname);
+                                    bool isConfirming = !isDeleting && string.Equals(confirmingDelete, tenant.Hostname, StringComparison.OrdinalIgnoreCase);
+                                    <tr class="@(isDeleting ? "sp-row-busy" : isConfirming ? "sp-row-confirm" : null)">
                                         <td class="sp-host">
                                             <span class="sp-dot"></span>@tenant.Hostname
                                         </td>
                                         <td class="sp-key">@MaskKey(tenant.ApiKey)</td>
-                                        @if (GlobalSettings.ENABLE_CERTIFICATE_EXPORT)
-                                        {
-                                            <td class="sp-actions">
-                                                <button class="sp-icon-btn" title="Export certificate" @onclick="@(() => DownloadCertificate(tenant.Hostname))">
+                                        <td class="sp-actions">
+                                            @if (GlobalSettings.ENABLE_CERTIFICATE_EXPORT && !isConfirming)
+                                            {
+                                                <button class="sp-icon-btn" title="Export certificate" disabled="@isDeleting" @onclick="@(() => DownloadCertificate(tenant.Hostname))">
                                                     <MatIcon Icon="file_download"></MatIcon>
                                                 </button>
-                                            </td>
-                                        }
+                                            }
+                                            @if (isDeleting)
+                                            {
+                                                <span class="sp-icon-btn sp-icon-btn-busy" role="status" title="Deleting…">
+                                                    <span class="sp-spinner"></span>
+                                                    <span class="sp-visually-hidden">Deleting @tenant.Hostname</span>
+                                                </span>
+                                            }
+                                            else if (isConfirming)
+                                            {
+                                                <span class="sp-confirm" role="group" aria-label="Confirm delete of @tenant.Hostname">
+                                                    <span class="sp-confirm-text">Delete?</span>
+                                                    <button class="sp-btn-sm sp-btn-ghost" @onclick="CancelDelete">Cancel</button>
+                                                    <button class="sp-btn-sm sp-btn-danger" @onclick="@(() => DeleteTenant(tenant.Hostname))">Delete</button>
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <button class="sp-icon-btn sp-icon-btn-danger" title="Delete tenant" aria-label="Delete @tenant.Hostname" @onclick="@(() => AskToDelete(tenant.Hostname))">
+                                                    <MatIcon Icon="delete_outline"></MatIcon>
+                                                </button>
+                                            }
+                                        </td>
                                     </tr>
                                 }
                             </tbody>
@@ -99,6 +119,12 @@
 {
 
     TenantData[] tenants;
+
+    // Hostnames whose delete is still running; drives the per-row spinner.
+    readonly HashSet<string> deletingTenants = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    // Hostname whose row is showing the "Delete this tenant?" confirmation, if any.
+    string confirmingDelete;
 
     string hostname;
     string apiKey;
@@ -190,6 +216,34 @@
             Toaster.Add(ex.Message, MatToastType.Danger, "Couldn't add tenant");
         }
     }
+
+    private void AskToDelete(string tenantHostname) => confirmingDelete = tenantHostname;
+
+    private void CancelDelete() => confirmingDelete = null;
+
+    private async Task DeleteTenant(string tenantHostname)
+    {
+        confirmingDelete = null;
+        if (!deletingTenants.Add(tenantHostname))
+            return; // already deleting
+
+        // Render the spinner before the (possibly slow) delete starts.
+        StateHasChanged();
+        await Task.Yield();
+
+        try
+        {
+            await JWTServiceInstance.DeleteTenantAsync(tenantHostname);
+            tenants = await JWTServiceInstance.GetTenantDataAsync();
+            Toaster.Add($"Removed {tenantHostname}", MatToastType.Success, "Tenant deleted");
+        }
+        catch (Exception ex)
+        {
+            Toaster.Add(ex.Message, MatToastType.Danger, "Couldn't delete tenant");
+        }
+        finally
+        {
+            deletingTenants.Remove(tenantHostname);
+        }
+    }
 }
-
-
