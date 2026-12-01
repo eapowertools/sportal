@@ -22,23 +22,6 @@
             </MatTable>
             <MatButton Dense="true" OnClick="@AddTenant">Add Tenant</MatButton>
         </p>
-        <p>
-            <MatTextField @bind-Value="@hostname" Label="Hostname" PlaceHolder="name.region.qlikcloud.com" FullWidth="true"></MatTextField>
-        </p>
-        <p>
-            <MatTextField @bind-Value="@apiKey" Label="API Key" PlaceHolder="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" FullWidth="true"></MatTextField>
-        </p>
-        <br />
-        <p>
-            <MatTextField Id="publicKey" @bind-Value="@PUBLIC_KEY" Label="JWT Certificate" ReadOnly="true" FullWidth="true"></MatTextField>
-
-        </p>
-        <p>
-            <MatStringField @bind-Value="@jwtIssuer" Label="JWT Issuer" PlaceHolder="name.region.qlikcloud.com" FullWidth="true"></MatStringField>
-        </p>
-        <p>
-            <MatStringField @bind-Value="@jwtKeyID" Label="JWT Key ID" PlaceHolder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" FullWidth="true"></MatStringField>
-        </p>
 
 
     </MatDialogContent>
