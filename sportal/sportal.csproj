@@ -5,6 +5,7 @@
     <Version>4.1.1</Version>
     <Copyright>Jesse Paris</Copyright>
     <Description>This is a demo asset for impersonating users in Qlik Sense® Enterprise SaaS. This application uses JWT to 'login' as demo users.</Description>
+    <OutputType>Exe</OutputType>
   </PropertyGroup>
 
   <ItemGroup>

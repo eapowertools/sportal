@@ -13,37 +13,31 @@ namespace sportal.Services
 {
 	public class JWTService
 	{
-		private TenantData _tenantData;
+		private Tenants _tenants = null;
 
 		private X509Certificate2 _certificate;
 
 		public JWTService(UserService userService)
 		{
-			Console.WriteLine("Looking for 'tenantData.tdf' file in: " + SportalFolder.WorkingDirectory);
+			Console.WriteLine("Looking for 'tenants.tdf' file in: " + SportalFolder.WorkingDirectory);
 			//try to load tenant data file
-			if (File.Exists(Path.Combine(SportalFolder.WorkingDirectory, "tenantData.tdf")))
+			if (File.Exists(Path.Combine(SportalFolder.WorkingDirectory, "tenants.tdf")))
 			{
-				Stream openFileStream = File.OpenRead(Path.Combine(SportalFolder.WorkingDirectory, "tenantData.tdf"));
-				_tenantData = (TenantData)JsonSerializer.Deserialize(openFileStream, typeof(TenantData));
+				Stream openFileStream = File.OpenRead(Path.Combine(SportalFolder.WorkingDirectory, "tenants.tdf"));
+				_tenants = (Tenants)JsonSerializer.Deserialize(openFileStream, typeof(Tenants));
 				openFileStream.Close();
-				_certificate = new X509Certificate2(_tenantData.Certificate, (string)null, X509KeyStorageFlags.Exportable);
 			}
 			else
 			{
-				_tenantData = new TenantData();
-				_tenantData.WebIntegrationID = "";
-				_tenantData.Hostname = "";
-				_certificate = GenerateCertificate();
-				_tenantData.Certificate = _certificate.Export(X509ContentType.Pkcs12);
-
+				_tenants = new Tenants();
 				SaveTenantData();
 			}
 		}
 
 		private void SaveTenantData()
 		{
-			Stream SaveFileStream = File.Create(Path.Combine(SportalFolder.WorkingDirectory, "tenantData.tdf"));
-			JsonSerializer.Serialize(SaveFileStream, _tenantData);
+			Stream SaveFileStream = File.Create(Path.Combine(SportalFolder.WorkingDirectory, "tenants.tdf"));
+			JsonSerializer.Serialize(SaveFileStream, _tenants);
 			SaveFileStream.Close();
 		}
 
@@ -76,17 +70,17 @@ namespace sportal.Services
 			}
 		}
 
-		public Task<string> GetPublicKey()
-		{
-			var certBytes = _certificate.GetRawCertData();
-			return Task.FromResult(Convert.ToBase64String(certBytes));
-		}
+		// public Task<string> GetPublicKey(string tenantHost)
+		// {
+		// 	TenantData td = _tenants.GetTenant(tenantHost);
+		// 	return Task.FromResult(td.);
+		// }
 
-		public string GenerateToken(User user)
+		public string GenerateToken(TenantData td, User user)
 		{
 			var tokenHandler = new JwtSecurityTokenHandler();
 			RsaSecurityKey securityKey = new RsaSecurityKey(RSACertificateExtensions.GetRSAPrivateKey(_certificate));
-			securityKey.KeyId = _tenantData.KeyID;
+			securityKey.KeyId = td.KeyID;
 			var signingCredentials = new SigningCredentials(securityKey, SecurityAlgorithms.RsaSha256);
 
 			var tokenDescriptor = new SecurityTokenDescriptor
@@ -101,7 +95,7 @@ namespace sportal.Services
 					new Claim("email_verified", "true", ClaimValueTypes.Boolean)
 				}),
 				Expires = DateTime.Now.AddMinutes(3),
-				Issuer = _tenantData.Issuer,
+				Issuer = td.Issuer,
 				Audience = "qlik.api/login/jwt-session",
 				NotBefore = DateTime.Now.AddMinutes(-3),
 				SigningCredentials = signingCredentials
@@ -120,12 +114,13 @@ namespace sportal.Services
 			return jwtToken;
 		}
 
-		public async Task<LoginObject> GetLoginObjectAsync(User u)
+		public async Task<LoginObject> GetLoginObjectAsync(string tenantHostname, User u)
 		{
+			TenantData td = _tenants.GetTenant(tenantHostname);
 			Task<LoginObject> loginObjectTask = new Task<LoginObject>(() =>
 			{
-				LoginObject loginObject = new LoginObject() { Hostname = _tenantData.Hostname, WebIntegrationID = _tenantData.WebIntegrationID };
-				loginObject.JWTToken = GenerateToken(u);
+				LoginObject loginObject = new LoginObject() { Hostname = td.Hostname, WebIntegrationID = td.WebIntegrationID };
+				loginObject.JWTToken = GenerateToken(td, u);
 				return loginObject;
 			});
 			loginObjectTask.Start();
@@ -133,23 +128,23 @@ namespace sportal.Services
 			return await loginObjectTask;
 		}
 
-		public Task<TenantData> GetTenantDataAsync()
+		public Task<TenantData[]> GetTenantDataAsync()
 		{
-			return Task.FromResult(_tenantData);
+			return Task.FromResult(_tenants.AllTenants);
 		}
 
 		public void SaveUpdatedTenantData(string hostname, string webIntegrationID, string jwtIssuer, string jwtKeyID)
 		{
-			Task<TenantData> saveTenantDataTask = new Task<TenantData>(() =>
-			{
-				_tenantData.Hostname = hostname;
-				_tenantData.WebIntegrationID = webIntegrationID;
-				_tenantData.Issuer = jwtIssuer;
-				_tenantData.KeyID = jwtKeyID;
-				SaveTenantData();
-				return _tenantData;
-			});
-			saveTenantDataTask.Start();
+			// Task<TenantData> saveTenantDataTask = new Task<TenantData>(() =>
+			// {
+			// 	// _tenantData.Hostname = hostname;
+			// 	// _tenantData.WebIntegrationID = webIntegrationID;
+			// 	// _tenantData.Issuer = jwtIssuer;
+			// 	// _tenantData.KeyID = jwtKeyID;
+			// 	SaveTenantData();
+			// 	// return _tenantData;
+			// });
+			// saveTenantDataTask.Start();
 
 			return;
 		}
@@ -159,6 +154,11 @@ namespace sportal.Services
 			byte[] certificateByteArray = _certificate.Export(X509ContentType.Pfx);
 			var fileStream = new MemoryStream(certificateByteArray);
 			return fileStream;
+		}
+
+		internal void AddNewTenant(string hostname, string apiKey)
+		{
+			throw new NotImplementedException();
 		}
 	}
 }

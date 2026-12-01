@@ -32,6 +32,9 @@ namespace sportal
 			services.AddServerSideBlazor();
 			services.AddSingleton<UserService>();
 			services.AddSingleton<JWTService>();
+			// MatBlazor's MatTable injects an HttpClient (used for its ApiUrl feature)
+			services.AddHttpClient();
+			services.AddScoped(sp => sp.GetRequiredService<IHttpClientFactory>().CreateClient());
 
 			services.AddMatToaster(config =>
 			{

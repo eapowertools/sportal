@@ -1,38 +1,78 @@
 {
-    // See https://go.microsoft.com/fwlink/?LinkId=733558
-    // for the documentation about the tasks.json format
-    "version": "2.0.0",
-    "tasks": [
-        {
-            "label": "build",
-            "command": "dotnet",
-            "type": "shell",
-            "args": [
-                "build",
-                // Ask dotnet build to generate full paths for file names.
-                "/property:GenerateFullPaths=true",
-                // Do not generate summary otherwise it leads to duplicate errors in Problems panel
-                "/consoleloggerparameters:NoSummary"
-            ],
-            "group": "build",
-            "presentation": {
-                "reveal": "silent"
-            },
-            "problemMatcher": "$msCompile"
-        },
-        {
-            "label": "publish-windows-self-contained",
-            "args": ["dotnet", "publish", "-r", "win-x64", "-p:PublishSingleFile=True", "-p:PublishTrimmed=false", "--self-contained", "true", "--configuration", "Release"],
-            "command": "",
-            "type": "shell",
-            "problemMatcher": "$msCompile"
-        },
-        {
-            "label": "publish-osx-self-contained",
-            "args": ["dotnet", "publish", "-r", "osx-x64", "-p:PublishSingleFile=True", "-p:PublishTrimmed=false", "--self-contained", "true", "--configuration", "Release"],
-            "command": "",
-            "type": "shell",
-            "problemMatcher": "$msCompile"
-        }
-    ]
+	// See https://go.microsoft.com/fwlink/?LinkId=733558
+	// for the documentation about the tasks.json format
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "build",
+			"command": "dotnet",
+			"type": "shell",
+			"args": [
+				"build",
+				// Ask dotnet build to generate full paths for file names.
+				"/property:GenerateFullPaths=true",
+				// Do not generate summary otherwise it leads to duplicate errors in Problems panel
+				"/consoleloggerparameters:NoSummary"
+			],
+			"group": "build",
+			"presentation": {
+				"reveal": "silent"
+			},
+			"problemMatcher": "$msCompile"
+		},
+		{
+			"label": "publish-windows-self-contained",
+			"args": [
+				"dotnet",
+				"publish",
+				"-r",
+				"win-x64",
+				"-p:PublishSingleFile=True",
+				"-p:PublishTrimmed=false",
+				"--self-contained",
+				"true",
+				"--configuration",
+				"Release"
+			],
+			"command": "",
+			"type": "shell",
+			"problemMatcher": "$msCompile"
+		},
+		{
+			"label": "publish-osx-self-contained-x86",
+			"args": [
+				"dotnet",
+				"publish",
+				"-r",
+				"osx-x64",
+				"-p:PublishSingleFile=True",
+				"-p:PublishTrimmed=false",
+				"--self-contained",
+				"true",
+				"--configuration",
+				"Release"
+			],
+			"command": "",
+			"type": "shell",
+			"problemMatcher": "$msCompile"
+		},
+		{
+			"label": "publish-osx-self-contained",
+			"command": "dotnet",
+			"type": "shell",
+			"args": [
+				"publish",
+				"${workspaceFolder}/sportal/sportal.csproj",
+				"-r",
+				"osx-arm64",
+				"-p:PublishSingleFile=true",
+				"-p:PublishTrimmed=false",
+				"--self-contained",
+				"true",
+				"-c",
+				"Release"
+			],
+			"problemMatcher": "$msCompile"
+		}
+	]
 }

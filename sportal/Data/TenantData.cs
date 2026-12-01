@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using System.Text.Json.Serialization;
 
 namespace sportal.Data
 {
@@ -9,6 +10,8 @@ namespace sportal.Data
 	{
 		public string Hostname { get; set; }
 
+		public string ApiKey { get; set; }
+
 		public string WebIntegrationID { get; set; }
 
 		public string Issuer { get; set; }
@@ -16,5 +19,24 @@ namespace sportal.Data
 		public string KeyID { get; set; }
 
 		public byte[] Certificate { get; set; }
+
+		[NonSerialized]
+		private X509Certificate2 _x509;
+
+		[JsonIgnore]
+		public X509Certificate2 X509 =>
+			_x509 ??= Certificate is { Length: > 0 }
+				? new X509Certificate2(this.Certificate, (string)null, X509KeyStorageFlags.Exportable)
+				: null;
+
+		public string GetPublicKeyThumbprint()
+		{
+			if (Certificate is null || Certificate.Length == 0)
+				return null;
+
+			using var cert = new X509Certificate2(Certificate);
+			byte[] spki = cert.PublicKey.ExportSubjectPublicKeyInfo();
+			return Convert.ToHexString(SHA256.HashData(spki));
+		}
 	}
 }
