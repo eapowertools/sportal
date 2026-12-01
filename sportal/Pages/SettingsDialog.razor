@@ -31,37 +31,39 @@
                 }
                 else
                 {
-                    <table class="sp-table">
-                        <thead>
-                            <tr>
-                                <th>Hostname</th>
-                                <th>API key</th>
-                                @if (GlobalSettings.ENABLE_CERTIFICATE_EXPORT)
-                                {
-                                    <th class="sp-actions">Certificate</th>
-                                }
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var tenant in tenants)
-                            {
+                    <div class="sp-table-wrap">
+                        <table class="sp-table">
+                            <thead>
                                 <tr>
-                                    <td class="sp-host">
-                                        <span class="sp-dot"></span>@tenant.Hostname
-                                    </td>
-                                    <td class="sp-key">@MaskKey(tenant.ApiKey)</td>
+                                    <th>Hostname</th>
+                                    <th>API key</th>
                                     @if (GlobalSettings.ENABLE_CERTIFICATE_EXPORT)
                                     {
-                                        <td class="sp-actions">
-                                            <button class="sp-icon-btn" title="Export certificate" @onclick="@(() => DownloadCertificate(tenant.Hostname))">
-                                                <MatIcon Icon="file_download"></MatIcon>
-                                            </button>
-                                        </td>
+                                        <th class="sp-actions">Certificate</th>
                                     }
                                 </tr>
-                            }
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                @foreach (var tenant in tenants)
+                                {
+                                    <tr>
+                                        <td class="sp-host">
+                                            <span class="sp-dot"></span>@tenant.Hostname
+                                        </td>
+                                        <td class="sp-key">@MaskKey(tenant.ApiKey)</td>
+                                        @if (GlobalSettings.ENABLE_CERTIFICATE_EXPORT)
+                                        {
+                                            <td class="sp-actions">
+                                                <button class="sp-icon-btn" title="Export certificate" @onclick="@(() => DownloadCertificate(tenant.Hostname))">
+                                                    <MatIcon Icon="file_download"></MatIcon>
+                                                </button>
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
                 }
             </section>
 

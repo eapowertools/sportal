@@ -178,9 +178,17 @@ h6 {
 }
 
 .sp-dialog {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 64px);
     font-family: 'Source Sans Pro', Fallback, sans-serif;
     color: #1C355e;
     border-top: 6px solid #009845;
+}
+
+.sp-dialog-header,
+.sp-dialog-footer {
+    flex: 0 0 auto;
 }
 
 .sp-dialog .material-icons {
@@ -215,6 +223,9 @@ h6 {
 }
 
 .sp-dialog .mdc-dialog__content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
     padding: 8px 32px 8px 32px !important;
     color: #1C355e !important;
 }
@@ -252,17 +263,24 @@ h6 {
     text-align: center;
 }
 
+.sp-table-wrap {
+    max-height: 280px;
+    overflow-y: auto;
+    border: 1px solid #DDE3EA;
+    border-radius: 12px;
+}
+
 .sp-table {
     width: 100%;
     border-collapse: separate;
     border-spacing: 0;
-    border: 1px solid #DDE3EA;
-    border-radius: 12px;
-    overflow: hidden;
     font-size: 15px;
 }
 
 .sp-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
     background: #F5F7F9;
     padding: 10px 16px;
     text-align: left;
