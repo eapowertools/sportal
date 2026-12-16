@@ -1,10 +1,21 @@
 /* Custom Stylesheet */
 @font-face {
-    font-family: 'Source Sans Pro';
-    font-style: normal;
-    font-weight: 400;
-    src: local(''), url('../webfonts/source-sans-pro-v21-latin-regular.woff2') format('woff2'), /* Chrome 26+, Opera 23+, Firefox 39+ */
-    url('../webfonts/source-sans-pro-v21-latin-regular.woff') format('woff'); /* Chrome 6+, Firefox 3.6+, IE 9+, Safari 5.1+ */
+    font-family: 'Inter';
+    /* Variable font: weights 100-900 and slant 0 to -10deg, so bold and italic are real, not faked. */
+    font-style: oblique 0deg 10deg;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('../webfonts/Inter-Variable.ttf') format('truetype');
+}
+
+/* Use Inter everywhere: MatBlazor components read this variable (falling back to Roboto),
+   and plain text otherwise falls back to the browser default (Times). */
+:root {
+    --mdc-typography-font-family: 'Inter', system-ui, sans-serif;
+}
+
+body {
+    font-family: 'Inter', system-ui, sans-serif;
 }
 
 
@@ -12,25 +23,25 @@
 
 .mdc-typography--headline3, .mat-headline3, .mat-h3 {
     font-weight: bold;
-    font-family: 'Source Sans Pro' !important;
+    font-family: 'Inter', system-ui, sans-serif !important;
 }
 
 .mdc-typography--headline6, .mat-headline6, .mat-h6 {
-    font-family: 'Source Sans Pro' !important;
+    font-family: 'Inter', system-ui, sans-serif !important;
 }
 
 .mdc-typography--headline6, .mat-headline6, .mat-h6, .display-name {
     font-weight: bold;
-    font-family: 'Source Sans Pro' !important;
+    font-family: 'Inter', system-ui, sans-serif !important;
 }
 
 .mdc-typography--subtitle2, .mat-subtitle2 {
     font-style: italic;
-    font-family: 'Source Sans Pro' !important;
+    font-family: 'Inter', system-ui, sans-serif !important;
 }
 
 .mdc-typography--body2, .mat-body2 {
-    font-family: 'Source Sans Pro' !important;
+    font-family: 'Inter', system-ui, sans-serif !important;
 }
 
 .qlik-green {
@@ -168,12 +179,12 @@ h6 {
     white-space: nowrap;
     display: inline-block;
     color: #54565A;
-    font-family: 'Source Sans Pro', Fallback, sans-serif;
+    font-family: 'Inter', system-ui, sans-serif;
     font-size: 13px;
 }
 
 .mat-toast {
-    font-family: 'Source Sans Pro', Fallback, sans-serif;
+    font-family: 'Inter', system-ui, sans-serif;
 }
 
 /* Settings dialog (Qlik-inspired) */
@@ -189,7 +200,7 @@ h6 {
     display: flex;
     flex-direction: column;
     max-height: calc(100vh - 64px);
-    font-family: 'Source Sans Pro', Fallback, sans-serif;
+    font-family: 'Inter', system-ui, sans-serif;
     color: #1C355e;
     border-top: 6px solid #009845;
 }
