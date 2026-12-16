@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Net;
@@ -172,7 +172,10 @@ namespace sportal
 			X509Certificate2 cert = null;
 			try
 			{
-				cert = new X509Certificate2(GlobalSettings.CERTIFICATE_PATH, GlobalSettings.CERTIFICATE_PASSWORD);
+				string password = GlobalSettings.CERTIFICATE_PASSWORD == null
+					? null
+					: new System.Net.NetworkCredential(string.Empty, GlobalSettings.CERTIFICATE_PASSWORD).Password;
+				cert = X509CertificateLoader.LoadPkcs12FromFile(GlobalSettings.CERTIFICATE_PATH, password);
 			}
 			catch (Exception e)
 			{

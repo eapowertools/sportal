@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
@@ -60,6 +60,13 @@ namespace sportal
 			}
 
 			app.UseStaticFiles();
+			// blazor.server.js is embedded in this assembly (see sportal.csproj), so the
+			// executable works without a wwwroot folder next to it.
+			app.UseStaticFiles(new StaticFileOptions()
+			{
+				FileProvider = new Microsoft.Extensions.FileProviders.EmbeddedFileProvider(typeof(Startup).Assembly, "sportal.framework"),
+				RequestPath = "/_framework",
+			});
 			app.UseStaticFiles(new StaticFileOptions()
 			{
 				FileProvider = new EmbeddedBlazorContentProvider(typeof(sportal_static_content.EmptyClass).Assembly),

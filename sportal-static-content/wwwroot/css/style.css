@@ -113,6 +113,14 @@ h6 {
     height: 35px;
 }
 
+/* User avatars: sent at original size, scaled here (previously resized server-side). */
+.responsive-img-custom {
+    width: 132px;
+    height: 132px;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
 /* Custom Compenents*/
 #cardBodyContent::before, #cardBodyContent::after {
     width: 0%;

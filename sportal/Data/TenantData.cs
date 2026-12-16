@@ -29,7 +29,7 @@ namespace sportal.Data
 		[JsonIgnore]
 		public X509Certificate2 X509 =>
 			_x509 ??= Certificate is { Length: > 0 }
-				? new X509Certificate2(this.Certificate, (string)null, X509KeyStorageFlags.Exportable)
+				? X509CertificateLoader.LoadPkcs12(this.Certificate, null, X509KeyStorageFlags.Exportable)
 				: null;
 
 		public string GetPublicKeyThumbprint()
@@ -37,7 +37,7 @@ namespace sportal.Data
 			if (Certificate is null || Certificate.Length == 0)
 				return null;
 
-			using var cert = new X509Certificate2(Certificate);
+			using var cert = X509CertificateLoader.LoadPkcs12(Certificate, null);
 			byte[] spki = cert.PublicKey.ExportSubjectPublicKeyInfo();
 			return Convert.ToHexString(SHA256.HashData(spki));
 		}

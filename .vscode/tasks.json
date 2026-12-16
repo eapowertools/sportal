@@ -25,6 +25,7 @@
 			"args": [
 				"dotnet",
 				"publish",
+				"${workspaceFolder}/sportal/sportal.csproj",
 				"-r",
 				"win-x64",
 				"-p:PublishSingleFile=True",
@@ -43,6 +44,7 @@
 			"args": [
 				"dotnet",
 				"publish",
+				"${workspaceFolder}/sportal/sportal.csproj",
 				"-r",
 				"osx-x64",
 				"-p:PublishSingleFile=True",

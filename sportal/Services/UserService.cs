@@ -4,9 +4,6 @@ using System.IO;
 using System.Net.Http;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats;
-using SixLabors.ImageSharp.Processing;
 
 using sportal.Data;
 
@@ -170,7 +167,7 @@ namespace sportal.Services
 						{
 							imageURL = image;
 						}
-						image = GetBase64PNG(image);
+						image = GetImageDataUri(image);
 						if (string.IsNullOrEmpty(image))
 						{
 							useDefaultImage = true;
@@ -227,20 +224,18 @@ namespace sportal.Services
 			GenerateUsers();
 		}
 
-		private string GetBase64PNG(string path)
+		// Returns the image as a data URI. Sizing is done in CSS (.responsive-img-custom).
+		private string GetImageDataUri(string path)
 		{
-			string base64image = "";
-			Image i;
-			IImageFormat imageFormat = null;
+			byte[] imageBytes;
 
 			if (path.StartsWith("http"))
 			{
 				var httpClientHandler = new HttpClientHandler();
 				// Return `true` to allow certificates that are untrusted/invalid
 				httpClientHandler.ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator;
-				var httpClient = new HttpClient(httpClientHandler);
-				Stream stream = httpClient.GetStreamAsync(path).Result;
-				i = Image.Load(stream, out imageFormat);
+				using var httpClient = new HttpClient(httpClientHandler);
+				imageBytes = httpClient.GetByteArrayAsync(path).Result;
 			}
 			else
 			{
@@ -249,27 +244,31 @@ namespace sportal.Services
 					Console.WriteLine("Image not found at '" + path + "', using default image instead.");
 					return "";
 				}
-				byte[] imageBytes = File.ReadAllBytes(path);
-				i = Image.Load(imageBytes, out imageFormat);
+				imageBytes = File.ReadAllBytes(path);
 			}
-			float newWidth;
-			float newHeight;
-			if (i.Width > i.Height)
+
+			if (imageBytes.Length == 0)
 			{
-				newWidth = 132;
-				newHeight = (i.Height * 132) / i.Width;
+				return "";
 			}
-			else
+
+			return "data:" + GetImageMimeType(path) + ";base64," + Convert.ToBase64String(imageBytes);
+		}
+
+		private static string GetImageMimeType(string path)
+		{
+			switch (Path.GetExtension(path).ToLowerInvariant())
 			{
-				newHeight = 132;
-				newWidth = (i.Width * 132) / i.Height;
-
+				case ".jpg":
+				case ".jpeg":
+					return "image/jpeg";
+				case ".gif":
+					return "image/gif";
+				case ".bmp":
+					return "image/bmp";
+				default:
+					return "image/png";
 			}
-
-			i.Mutate(x => x.Resize((int)newWidth, (int)newHeight));
-			base64image = i.ToBase64String(imageFormat);
-
-			return base64image;
 		}
 	}
 }
