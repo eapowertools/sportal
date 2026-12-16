@@ -8,12 +8,7 @@
     src: url('../webfonts/Inter-Variable.ttf') format('truetype');
 }
 
-/* Use Inter everywhere: MatBlazor components read this variable (falling back to Roboto),
-   and plain text otherwise falls back to the browser default (Times). */
-:root {
-    --mdc-typography-font-family: 'Inter', system-ui, sans-serif;
-}
-
+/* MudBlazor's text uses the theme font (MainLayout.razor); this covers plain text outside its components. */
 body {
     font-family: 'Inter', system-ui, sans-serif;
 }
@@ -21,27 +16,16 @@ body {
 
 /* Custom Colors */
 
-.mdc-typography--headline3, .mat-headline3, .mat-h3 {
+.mud-typography-h3.app-title {
     font-weight: bold;
-    font-family: 'Inter', system-ui, sans-serif !important;
 }
 
-.mdc-typography--headline6, .mat-headline6, .mat-h6 {
-    font-family: 'Inter', system-ui, sans-serif !important;
-}
-
-.mdc-typography--headline6, .mat-headline6, .mat-h6, .display-name {
+.mud-typography-h6, .display-name {
     font-weight: bold;
-    font-family: 'Inter', system-ui, sans-serif !important;
 }
 
-.mdc-typography--subtitle2, .mat-subtitle2 {
+.mud-typography-subtitle2 {
     font-style: italic;
-    font-family: 'Inter', system-ui, sans-serif !important;
-}
-
-.mdc-typography--body2, .mat-body2 {
-    font-family: 'Inter', system-ui, sans-serif !important;
 }
 
 .qlik-green {
@@ -79,16 +63,11 @@ h6 {
 }
 
 /* Location Formatting */
-#settingsButton {
-    position: fixed;
+.settings-fab {
+    position: fixed !important;
     bottom: 20px;
     right: 20px;
-}
-
-#cardBodyContent {
-    height: 100%;
-    color: white;
-    margin: 5%;
+    z-index: 1200;
 }
 
 #mainLayoutMaxWidth {
@@ -133,26 +112,57 @@ h6 {
 }
 
 /* Custom Compenents*/
-#cardBodyContent::before, #cardBodyContent::after {
-    width: 0%;
-    height: 0%;
+
+/* User tiles */
+/* MudGrid pulls itself left by the gutter; undo that so tiles get an even 24px inset on both sides. */
+.user-grid {
+    margin: 8px 0 0 0 !important;
+    width: 100% !important;
+    padding-right: 24px;
+    box-sizing: border-box;
 }
 
-#cardBodyContent {
-    cursor: default !important;
+.user-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: white !important;
+    border-radius: 4px !important;
 }
 
-#loginButton {
-    color: white;
-    background-color: #1C355e;
-    border-radius: 50%;
-    text-align: center;
+.user-card-content {
+    flex: 1 1 auto;
+    padding: 20px 20px 8px 20px !important;
 }
 
-#settingsButton {
-    color: white;
-    background-color: #870064;
-    border-radius: 50%;
+.user-card .display-name {
+    margin: 0;
+}
+
+.user-card .user-title {
+    margin: 2px 0 12px 0;
+}
+
+.user-card .user-bio {
+    margin: 12px 0;
+}
+
+.user-card-actions {
+    justify-content: flex-end;
+    padding: 8px 12px 12px 12px !important;
+}
+
+.login-button {
+    color: white !important;
+    background-color: #1C355e !important;
+}
+
+.login-button:hover {
+    background-color: #12243f !important;
+}
+
+.footer-credit {
+    margin: 8px 0;
 }
 
 #groupsBox {
@@ -183,17 +193,18 @@ h6 {
     font-size: 13px;
 }
 
-.mat-toast {
-    font-family: 'Inter', system-ui, sans-serif;
-}
-
 /* Settings dialog (Qlik-inspired) */
-.mdc-dialog__surface {
+.sp-mud-dialog {
     border-radius: 16px !important;
     overflow: hidden;
     max-width: 760px !important;
-    min-width: min(760px, 92vw) !important;
     box-shadow: 0 24px 64px rgba(28, 53, 94, 0.28) !important;
+}
+
+.sp-mud-dialog .mud-dialog-content {
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible;
 }
 
 .sp-dialog {
@@ -210,7 +221,9 @@ h6 {
     flex: 0 0 auto;
 }
 
-.sp-dialog .material-icons {
+.sp-dialog .mud-icon-root {
+    width: 18px;
+    height: 18px;
     font-size: 18px;
 }
 
@@ -241,7 +254,7 @@ h6 {
     color: #54565A;
 }
 
-.sp-dialog .mdc-dialog__content {
+.sp-dialog-body {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
@@ -479,7 +492,9 @@ h6 {
     color: #54565A;
 }
 
-.sp-empty .material-icons {
+.sp-empty .mud-icon-root {
+    width: 32px;
+    height: 32px;
     font-size: 32px;
     color: #C4CFDA;
 }

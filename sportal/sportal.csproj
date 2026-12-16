@@ -2,18 +2,19 @@
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
-    <Version>4.1.1</Version>
+    <Version>5.0.0</Version>
     <Copyright>Jesse Paris</Copyright>
     <Description>This is a demo asset for impersonating users in Qlik Sense® Enterprise SaaS. This application uses JWT to 'login' as demo users.</Description>
     <OutputType>Exe</OutputType>
+    <MudBlazorVersion>9.16.0</MudBlazorVersion>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="MudBlazor" Version="$(MudBlazorVersion)" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
     <!-- Pinned above the version IdentityModel pulls in (10.0.2), which has a known vulnerability. -->
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
-    <PackageReference Include="MatBlazor" Version="2.10.0" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="Services\" />
@@ -27,11 +28,18 @@
   <PropertyGroup>
     <BlazorServerScriptPath>$(NuGetPackageRoot)microsoft.aspnetcore.app.internal.assets/$(BundledNETCoreAppPackageVersion)/staticwebassets/_framework/blazor.server.js</BlazorServerScriptPath>
   </PropertyGroup>
+  <!-- MudBlazor's CSS and JS are static web assets too (_content/MudBlazor/...), so embed them the same way. -->
+  <PropertyGroup>
+    <MudBlazorAssetsPath>$(NuGetPackageRoot)mudblazor/$(MudBlazorVersion)/staticwebassets/</MudBlazorAssetsPath>
+  </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="$(BlazorServerScriptPath)" LogicalName="sportal.framework.blazor.server.js" Visible="false" />
+    <EmbeddedResource Include="$(MudBlazorAssetsPath)MudBlazor.min.css" LogicalName="sportal.mudblazor.MudBlazor.min.css" Visible="false" />
+    <EmbeddedResource Include="$(MudBlazorAssetsPath)MudBlazor.min.js" LogicalName="sportal.mudblazor.MudBlazor.min.js" Visible="false" />
   </ItemGroup>
-  <Target Name="CheckBlazorServerScript" BeforeTargets="CoreCompile">
+  <Target Name="CheckEmbeddedWebAssets" BeforeTargets="CoreCompile">
     <Error Condition="!Exists('$(BlazorServerScriptPath)')" Text="Couldn't find blazor.server.js to embed at '$(BlazorServerScriptPath)'. Restore the project, or update BlazorServerScriptPath in sportal.csproj." />
+    <Error Condition="!Exists('$(MudBlazorAssetsPath)MudBlazor.min.css') Or !Exists('$(MudBlazorAssetsPath)MudBlazor.min.js')" Text="Couldn't find MudBlazor's CSS/JS to embed in '$(MudBlazorAssetsPath)'. Restore the project, or check MudBlazorVersion in sportal.csproj." />
   </Target>
 
   <ItemGroup>

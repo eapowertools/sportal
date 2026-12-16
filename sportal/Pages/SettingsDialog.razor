@@ -4,17 +4,18 @@
 @inject IJSRuntime JSRuntime
 @inject JWTService JWTServiceInstance
 @inject UserService UserServiceInstance
-@inject IMatToaster Toaster
+@inject ISnackbar Snackbar
 
-<MatDialog Id="settingsDialog" @bind-IsOpen="@DialogIsOpen">
+<MudDialog @bind-Visible="DialogIsOpen" Options="dialogOptions" Class="sp-mud-dialog" aria-labelledby="sp-dialog-title">
+    <DialogContent>
     <div class="sp-dialog">
         <header class="sp-dialog-header">
             <span class="sp-eyebrow">Settings</span>
-            <h2 class="sp-dialog-title">Qlik Cloud tenants</h2>
+            <h2 class="sp-dialog-title" id="sp-dialog-title">Qlik Cloud tenants</h2>
             <p class="sp-dialog-subtitle">The tenants Sportal can sign your demo users in to.</p>
         </header>
 
-        <MatDialogContent>
+        <div class="sp-dialog-body">
             <section class="sp-section">
                 <div class="sp-section-heading">
                     <h3>Connected tenants</h3>
@@ -24,7 +25,7 @@
                 @if (tenants == null || tenants.Length == 0)
                 {
                     <div class="sp-empty">
-                        <MatIcon Icon="cloud_off"></MatIcon>
+                        <MudIcon Icon="@Icons.Material.Outlined.CloudOff" />
                         <p><strong>No tenants yet</strong></p>
                         <p>Add a tenant below to start impersonating users.</p>
                     </div>
@@ -54,7 +55,7 @@
                                             @if (GlobalSettings.ENABLE_CERTIFICATE_EXPORT && !isConfirming)
                                             {
                                                 <button class="sp-icon-btn" title="Export certificate" disabled="@isDeleting" @onclick="@(() => DownloadCertificate(tenant.Hostname))">
-                                                    <MatIcon Icon="file_download"></MatIcon>
+                                                    <MudIcon Icon="@Icons.Material.Outlined.FileDownload" />
                                                 </button>
                                             }
                                             @if (isDeleting)
@@ -75,7 +76,7 @@
                                             else
                                             {
                                                 <button class="sp-icon-btn sp-icon-btn-danger" title="Delete tenant" aria-label="Delete @tenant.Hostname" @onclick="@(() => AskToDelete(tenant.Hostname))">
-                                                    <MatIcon Icon="delete_outline"></MatIcon>
+                                                    <MudIcon Icon="@Icons.Material.Outlined.Delete" />
                                                 </button>
                                             }
                                         </td>
@@ -99,11 +100,11 @@
                         <input type="password" placeholder="Paste an API key" autocomplete="off" @bind="apiKey" @bind:event="oninput" />
                     </label>
                     <button class="sp-btn sp-btn-primary" disabled="@(!CanAddTenant)" @onclick="AddTenant">
-                        <MatIcon Icon="add"></MatIcon>Add tenant
+                        <MudIcon Icon="@Icons.Material.Filled.Add" />Add tenant
                     </button>
                 </div>
             </section>
-        </MatDialogContent>
+        </div>
 
         <footer class="sp-dialog-footer">
             
@@ -111,14 +112,24 @@
             <button class="sp-btn sp-btn-dark" @onclick="@(e => { dialogIsOpen = false; })">Close</button>
         </footer>
     </div>
-</MatDialog>
+    </DialogContent>
+</MudDialog>
 
-<MatIconButton Id="settingsButton" Icon="settings" OnClick="@OpenDialog" Raised="true"></MatIconButton>
+<MudFab id="settingsButton" Class="settings-fab" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.Settings" aria-label="Open settings" OnClick="@OpenDialog" />
 
 @code
 {
 
     TenantData[] tenants;
+
+    private readonly DialogOptions dialogOptions = new DialogOptions()
+    {
+        NoHeader = true,
+        MaxWidth = MaxWidth.Medium,
+        FullWidth = true,
+        CloseOnEscapeKey = true,
+        BackdropClick = true,
+    };
 
     // Hostnames whose delete is still running; drives the per-row spinner.
     readonly HashSet<string> deletingTenants = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -184,9 +195,21 @@
         }
         catch (Exception ex)
         {
-            Toaster.Add(ex.Message, MatToastType.Danger, "Couldn't export certificate");
+            Notify("Couldn't export certificate", ex.Message, Severity.Error);
         }
     }
+
+    // Snackbar with a bold title line above the message.
+    private void Notify(string title, string message, Severity severity) =>
+        Snackbar.Add(builder =>
+        {
+            builder.OpenElement(0, "strong");
+            builder.AddContent(1, title);
+            builder.CloseElement();
+            builder.OpenElement(2, "div");
+            builder.AddContent(3, message);
+            builder.CloseElement();
+        }, severity);
 
     private bool CanAddTenant =>
         !string.IsNullOrWhiteSpace(hostname) && !string.IsNullOrWhiteSpace(apiKey);
@@ -207,13 +230,13 @@
         {
             TenantData added = JWTServiceInstance.AddNewTenant(hostname, apiKey);
             tenants = await JWTServiceInstance.GetTenantDataAsync();
-            Toaster.Add($"Added {added.Hostname}", MatToastType.Success, "Tenant added");
+            Notify("Tenant added", $"Added {added.Hostname}", Severity.Success);
             hostname = string.Empty;
             apiKey = string.Empty;
         }
         catch (Exception ex)
         {
-            Toaster.Add(ex.Message, MatToastType.Danger, "Couldn't add tenant");
+            Notify("Couldn't add tenant", ex.Message, Severity.Error);
         }
     }
 
@@ -235,11 +258,11 @@
         {
             await JWTServiceInstance.DeleteTenantAsync(tenantHostname);
             tenants = await JWTServiceInstance.GetTenantDataAsync();
-            Toaster.Add($"Removed {tenantHostname}", MatToastType.Success, "Tenant deleted");
+            Notify("Tenant deleted", $"Removed {tenantHostname}", Severity.Success);
         }
         catch (Exception ex)
         {
-            Toaster.Add(ex.Message, MatToastType.Danger, "Couldn't delete tenant");
+            Notify("Couldn't delete tenant", ex.Message, Severity.Error);
         }
         finally
         {

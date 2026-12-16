@@ -9,7 +9,6 @@
 
   <ItemGroup>
     <None Remove="wwwroot\style.css" />
-    <None Remove="wwwroot\matBlazor.css" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="wwwroot\**\*.js" LogicalName="blazor:js:%(RecursiveDir)%(Filename)%(Extension)" />

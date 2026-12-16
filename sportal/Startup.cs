@@ -9,7 +9,8 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using MatBlazor;
+using MudBlazor;
+using MudBlazor.Services;
 using sportal.EmbeddedBlazorContentHelpers;
 using sportal.Services;
 
@@ -32,18 +33,14 @@ namespace sportal
 			services.AddServerSideBlazor();
 			services.AddSingleton<UserService>();
 			services.AddSingleton<JWTService>();
-			// MatBlazor's MatTable injects an HttpClient (used for its ApiUrl feature)
-			services.AddHttpClient();
-			services.AddScoped(sp => sp.GetRequiredService<IHttpClientFactory>().CreateClient());
-
-			services.AddMatToaster(config =>
+			services.AddMudServices(config =>
 			{
-				config.Position = MatToastPosition.TopRight;
-				config.PreventDuplicates = false;
-				config.NewestOnTop = true;
-				config.ShowCloseButton = false;
-				config.MaximumOpacity = 95;
-				config.VisibleStateDuration = 5000;
+				config.SnackbarConfiguration.PositionClass = Defaults.Classes.Position.TopRight;
+				config.SnackbarConfiguration.PreventDuplicates = false;
+				config.SnackbarConfiguration.NewestOnTop = true;
+				config.SnackbarConfiguration.ShowCloseIcon = false;
+				config.SnackbarConfiguration.VisibleStateDuration = 5000;
+				config.SnackbarConfiguration.SnackbarVariant = Variant.Filled;
 			});
 		}
 
@@ -66,6 +63,11 @@ namespace sportal
 			{
 				FileProvider = new Microsoft.Extensions.FileProviders.EmbeddedFileProvider(typeof(Startup).Assembly, "sportal.framework"),
 				RequestPath = "/_framework",
+			});
+			app.UseStaticFiles(new StaticFileOptions()
+			{
+				FileProvider = new Microsoft.Extensions.FileProviders.EmbeddedFileProvider(typeof(Startup).Assembly, "sportal.mudblazor"),
+				RequestPath = "/_content/MudBlazor",
 			});
 			app.UseStaticFiles(new StaticFileOptions()
 			{

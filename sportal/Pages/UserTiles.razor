@@ -7,40 +7,31 @@
 @inject JWTService JWTServiceInstance
 
 
-<div class="mat-layout-grid">
-    <div class="mat-layout-grid-inner">
+<MudGrid Spacing="6" Class="user-grid">
+    @foreach (User u in _users)
+    {
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Class="qlik-green user-card" Elevation="2">
+                <MudCardContent Class="user-card-content">
+                    <MudText Typo="Typo.h6" Class="display-name">@u.DisplayName</MudText>
+                    <MudText Typo="Typo.subtitle2" Class="user-title">@u.Title</MudText>
+                    <img src="@u.Image" alt="" class="circle responsive-img-custom valign">
+                    <MudText Typo="Typo.body2" Class="user-bio">@u.Biography</MudText>
 
-        @foreach (User u in _users)
-        {
-
-            <MatCard Id="userMatCard" class="qlik-green mat-layout-grid-cell mat-layout-grid-cell-span-3-desktop mat-layout-grid-cell-span-4-tablet mat-layout-grid-cell-span-4-phone">
-                <MatCardContent id="cardBodyContent">
-                    <div class="demo-mat-card-content">
-                        <MatHeadline6 class="demo-mat-card-clean-margin display-name">@u.DisplayName</MatHeadline6>
-                        <MatSubtitle2 class="demo-mat-card-clean-margin">@u.Title</MatSubtitle2>
-                        <img src="@u.Image" alt="" class="circle responsive-img-custom valign">
-                        <div>
-                            <MatBody2 class="demo-mat-card-content demo-mat-card-clean-margin">@u.Biography</MatBody2>
-                            <br>
-
-                            <div class="parentChipGroup">
-
-                                @foreach (string group in u.Groups)
-                                {
-                                    <span class="groupChip">@group</span>}
-                            </div>
-                        </div>
+                    <div class="parentChipGroup">
+                        @foreach (string group in u.Groups)
+                        {
+                            <span class="groupChip">@group</span>
+                        }
                     </div>
-                </MatCardContent>
-                <MatCardActions>
-
-                    <MatCardActionIcons>
-                        <MatIconButton Id="loginButton" Icon="@MatIconNames.Arrow_forward" OnClick="@(e => LoginButton(e, u))"></MatIconButton>
-                    </MatCardActionIcons>
-                </MatCardActions>
-            </MatCard>  }
-    </div>
-</div>
+                </MudCardContent>
+                <MudCardActions Class="user-card-actions">
+                    <MudIconButton Class="login-button" Icon="@Icons.Material.Filled.ArrowForward" aria-label="@($"Sign in as {u.DisplayName}")" OnClick="@(e => LoginButton(e, u))" />
+                </MudCardActions>
+            </MudCard>
+        </MudItem>
+    }
+</MudGrid>
 
 @code { private User[] _users;
 

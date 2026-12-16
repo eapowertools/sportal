@@ -1,22 +1,36 @@
 ﻿@inherits LayoutComponentBase
-<MatThemeProvider Theme="@theme1">
 
-    <div id="mainLayoutMaxWidth" class="center">
-        <PageHeader />
+<MudThemeProvider Theme="@theme" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
 
-        <UserTiles />
+<div id="mainLayoutMaxWidth" class="center">
+    <PageHeader />
 
-        <PageFooter />
-    </div>
-    @if (!GlobalSettings.HIDE_SETTINGS)
+    <UserTiles />
+
+    <PageFooter />
+</div>
+@if (!GlobalSettings.HIDE_SETTINGS)
+{
+    <SettingsDialog />
+}
+
+@code {
+    private static readonly string[] InterFontFamily = { "Inter", "system-ui", "sans-serif" };
+
+    private readonly MudTheme theme = new MudTheme()
     {
-<SettingsDialog />}
-</MatThemeProvider>
-
-@code
-        { MatTheme theme1 = new MatTheme()
-    {
-        Primary = "#244b5a",
-        Secondary = "#870064",
-
-    }; }
+        PaletteLight = new PaletteLight()
+        {
+            Primary = "#244b5a",
+            Secondary = "#870064",
+            Success = "#009845",
+        },
+        Typography = new Typography()
+        {
+            Default = new DefaultTypography() { FontFamily = InterFontFamily },
+        },
+    };
+}
