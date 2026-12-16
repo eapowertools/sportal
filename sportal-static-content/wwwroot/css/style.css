@@ -1,4 +1,30 @@
 /* Custom Stylesheet */
+/* Qlik brand palette (Branding/colours.txt). Change colours here; the rules below use these names. */
+:root {
+    /* Primary */
+    --qlik-green: #009845;
+    --qlik-gray: #54565A;
+    --qlik-deep-blue: #19426C;
+    --qlik-sky: #10CFC9;
+    --qlik-dusty-plum: #94579C;
+    /* Variations */
+    --qlik-forest-green: #267840;
+    --qlik-lime-pop: #60C232;
+    --qlik-dew: #DBF1D7;
+    --qlik-charcoal: #36383C;
+    --qlik-pebble: #E9E9E9;
+    --qlik-light-stone: #F6F7F8;
+    --qlik-midnight: #182745;
+    --qlik-daylight: #59C6F2;
+    --qlik-ice: #D5ECFA;
+    --qlik-lagoon: #2E7D73;
+    --qlik-seafoam: #82D5CE;
+    --qlik-mist: #E8F7F4;
+    --qlik-nightshade: #45274A;
+    --qlik-orchid: #D392CF;
+    --qlik-lilac: #F2EFF1;
+}
+
 @font-face {
     font-family: 'Inter';
     /* Variable font: weights 100-900 and slant 0 to -10deg, so bold and italic are real, not faked. */
@@ -29,27 +55,27 @@ body {
 }
 
 .qlik-green {
-    background-color: #009845 !important;
+    background-color: var(--qlik-green) !important;
 }
 
 .qlik-green-text {
-    color: #009845 !important;
+    color: var(--qlik-green) !important;
 }
 
-.qlik-stone {
-    background-color: #c4cfda !important;
+.qlik-pebble {
+    background-color: var(--qlik-pebble) !important;
 }
 
-.qlik-stone-text {
-    color: #c4cfda !important;
+.qlik-pebble-text {
+    color: var(--qlik-pebble) !important;
 }
 
-.qlik-tanzanite {
-    background-color: #1C355e !important;
+.qlik-deep-blue {
+    background-color: var(--qlik-deep-blue) !important;
 }
 
-.qlik-tanzanite-text {
-    color: #1C355e !important;
+.qlik-deep-blue-text {
+    color: var(--qlik-deep-blue) !important;
 }
 
 .white-text {
@@ -154,11 +180,11 @@ h6 {
 
 .login-button {
     color: white !important;
-    background-color: #1C355e !important;
+    background-color: var(--qlik-deep-blue) !important;
 }
 
 .login-button:hover {
-    background-color: #12243f !important;
+    background-color: var(--qlik-midnight) !important;
 }
 
 .footer-credit {
@@ -183,12 +209,12 @@ h6 {
 .groupChip {
     font-size: 10px;
     margin: 3px 5px 3px 5px;
-    background-color: #C4CFDA;
+    background-color: var(--qlik-pebble);
     border-radius: 25px;
     padding: 4px 13px 4px 13px;
     white-space: nowrap;
     display: inline-block;
-    color: #54565A;
+    color: var(--qlik-gray);
     font-family: 'Inter', system-ui, sans-serif;
     font-size: 13px;
 }
@@ -198,7 +224,7 @@ h6 {
     border-radius: 16px !important;
     overflow: hidden;
     max-width: 760px !important;
-    box-shadow: 0 24px 64px rgba(28, 53, 94, 0.28) !important;
+    box-shadow: 0 24px 64px rgba(25, 66, 108, 0.28) !important;
 }
 
 .sp-mud-dialog .mud-dialog-content {
@@ -212,8 +238,8 @@ h6 {
     flex-direction: column;
     max-height: calc(100vh - 64px);
     font-family: 'Inter', system-ui, sans-serif;
-    color: #1C355e;
-    border-top: 6px solid #009845;
+    color: var(--qlik-deep-blue);
+    border-top: 6px solid var(--qlik-green);
 }
 
 .sp-dialog-header,
@@ -237,7 +263,7 @@ h6 {
     font-weight: bold;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: #009845;
+    color: var(--qlik-green);
 }
 
 .sp-dialog-title {
@@ -245,13 +271,13 @@ h6 {
     font-size: 28px;
     font-weight: bold;
     line-height: 1.2;
-    color: #1C355e;
+    color: var(--qlik-deep-blue);
 }
 
 .sp-dialog-subtitle {
     margin: 0;
     font-size: 15px;
-    color: #54565A;
+    color: var(--qlik-gray);
 }
 
 .sp-dialog-body {
@@ -259,7 +285,7 @@ h6 {
     min-height: 0;
     overflow-y: auto;
     padding: 8px 32px 8px 32px !important;
-    color: #1C355e !important;
+    color: var(--qlik-deep-blue) !important;
 }
 
 .sp-section {
@@ -270,7 +296,7 @@ h6 {
     margin: 0 0 12px 0;
     font-size: 16px;
     font-weight: bold;
-    color: #1C355e;
+    color: var(--qlik-deep-blue);
 }
 
 .sp-section-heading {
@@ -288,8 +314,8 @@ h6 {
     min-width: 22px;
     padding: 1px 8px;
     border-radius: 999px;
-    background: #E6F5ED;
-    color: #007A38;
+    background: var(--qlik-dew);
+    color: var(--qlik-forest-green);
     font-size: 12px;
     font-weight: bold;
     text-align: center;
@@ -298,7 +324,7 @@ h6 {
 .sp-table-wrap {
     max-height: 280px;
     overflow-y: auto;
-    border: 1px solid #DDE3EA;
+    border: 1px solid var(--qlik-pebble);
     border-radius: 12px;
 }
 
@@ -313,20 +339,20 @@ h6 {
     position: sticky;
     top: 0;
     z-index: 1;
-    background: #F5F7F9;
+    background: var(--qlik-light-stone);
     padding: 10px 16px;
     text-align: left;
     font-size: 12px;
     font-weight: bold;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #54565A;
-    border-bottom: 1px solid #DDE3EA;
+    color: var(--qlik-gray);
+    border-bottom: 1px solid var(--qlik-pebble);
 }
 
 .sp-table td {
     padding: 14px 16px;
-    border-bottom: 1px solid #EEF1F4;
+    border-bottom: 1px solid var(--qlik-pebble);
 }
 
 .sp-table tbody tr:last-child td {
@@ -334,7 +360,7 @@ h6 {
 }
 
 .sp-table tbody tr:hover {
-    background: #F9FBFA;
+    background: var(--qlik-light-stone);
 }
 
 .sp-host {
@@ -348,14 +374,14 @@ h6 {
     height: 8px;
     margin-right: 10px;
     border-radius: 50%;
-    background: #009845;
+    background: var(--qlik-green);
     vertical-align: middle;
 }
 
 .sp-key {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 13px;
-    color: #54565A;
+    color: var(--qlik-gray);
     white-space: nowrap;
 }
 
@@ -374,13 +400,13 @@ h6 {
     border: none;
     border-radius: 50%;
     background: transparent;
-    color: #1C355e;
+    color: var(--qlik-deep-blue);
     cursor: pointer;
 }
 
 .sp-icon-btn:hover:not(:disabled) {
-    background: #E6F5ED;
-    color: #007A38;
+    background: var(--qlik-dew);
+    color: var(--qlik-forest-green);
 }
 
 .sp-icon-btn:disabled {
@@ -393,7 +419,7 @@ h6 {
 }
 
 .sp-icon-btn-danger {
-    color: #8A94A6;
+    color: var(--qlik-gray);
 }
 
 .sp-icon-btn-danger:hover:not(:disabled) {
@@ -408,8 +434,8 @@ h6 {
 .sp-spinner {
     width: 18px;
     height: 18px;
-    border: 2px solid #C4CFDA;
-    border-top-color: #009845;
+    border: 2px solid var(--qlik-pebble);
+    border-top-color: var(--qlik-green);
     border-radius: 50%;
     animation: sp-spin 0.8s linear infinite;
 }
@@ -421,11 +447,11 @@ h6 {
 }
 
 .sp-row-busy td {
-    color: #8A94A6;
+    color: var(--qlik-gray);
 }
 
 .sp-row-busy .sp-dot {
-    background: #C4CFDA;
+    background: var(--qlik-pebble);
 }
 
 .sp-row-confirm td {
@@ -458,12 +484,12 @@ h6 {
 
 .sp-btn-ghost {
     background: transparent;
-    color: #1C355e;
-    border-color: #C4CFDA;
+    color: var(--qlik-deep-blue);
+    border-color: var(--qlik-pebble);
 }
 
 .sp-btn-ghost:hover {
-    border-color: #1C355e;
+    border-color: var(--qlik-deep-blue);
 }
 
 .sp-btn-danger {
@@ -486,17 +512,17 @@ h6 {
 
 .sp-empty {
     padding: 28px 16px;
-    border: 1px dashed #C4CFDA;
+    border: 1px dashed var(--qlik-pebble);
     border-radius: 12px;
     text-align: center;
-    color: #54565A;
+    color: var(--qlik-gray);
 }
 
 .sp-empty .mud-icon-root {
     width: 32px;
     height: 32px;
     font-size: 32px;
-    color: #C4CFDA;
+    color: var(--qlik-gray);
 }
 
 .sp-empty p {
@@ -506,7 +532,7 @@ h6 {
 .sp-add {
     padding: 20px;
     border-radius: 12px;
-    background: #F5F7F9;
+    background: var(--qlik-light-stone);
 }
 
 .sp-form {
@@ -523,24 +549,24 @@ h6 {
     gap: 6px;
     font-size: 13px;
     font-weight: bold;
-    color: #1C355e;
+    color: var(--qlik-deep-blue);
 }
 
 .sp-field input {
     height: 42px;
     padding: 0 14px;
-    border: 1px solid #C4CFDA;
+    border: 1px solid var(--qlik-gray);
     border-radius: 8px;
     background: #fff;
     font-family: inherit;
     font-size: 15px;
-    color: #1C355e;
+    color: var(--qlik-deep-blue);
     outline: none;
     transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .sp-field input:focus {
-    border-color: #009845;
+    border-color: var(--qlik-green);
     box-shadow: 0 0 0 3px rgba(0, 152, 69, 0.18);
 }
 
@@ -566,31 +592,31 @@ h6 {
 }
 
 .sp-btn-primary {
-    background: #009845;
+    background: var(--qlik-green);
     color: #fff;
 }
 
 .sp-btn-primary:hover:not(:disabled) {
-    background: #007A38;
+    background: var(--qlik-forest-green);
 }
 
 .sp-btn-dark {
-    background: #1C355e;
+    background: var(--qlik-deep-blue);
     color: #fff;
 }
 
 .sp-btn-dark:hover {
-    background: #12243f;
+    background: var(--qlik-midnight);
 }
 
 .sp-btn-outline {
     background: transparent;
-    color: #1C355e;
-    border-color: #1C355e;
+    color: var(--qlik-deep-blue);
+    border-color: var(--qlik-deep-blue);
 }
 
 .sp-btn-outline:hover {
-    background: #1C355e;
+    background: var(--qlik-deep-blue);
     color: #fff;
 }
 
@@ -600,9 +626,102 @@ h6 {
     align-items: center;
     gap: 10px;
     padding: 16px 32px 24px 32px;
-    border-top: 1px solid #EEF1F4;
+    border-top: 1px solid var(--qlik-pebble);
 }
 
 .sp-spacer {
     flex: 1;
+}
+
+/* Connection-lost overlay (#components-reconnect-modal in _Host.cshtml). Hidden until Blazor adds a state class. */
+.sp-reconnect {
+    display: none;
+}
+
+.sp-reconnect.components-reconnect-show,
+.sp-reconnect.components-reconnect-retrying,
+.sp-reconnect.components-reconnect-paused,
+.sp-reconnect.components-reconnect-failed,
+.sp-reconnect.components-reconnect-resume-failed,
+.sp-reconnect.components-reconnect-rejected {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    align-items: center;
+    justify-content: center;
+    background: rgba(24, 39, 69, 0.55);
+    font-family: 'Inter', system-ui, sans-serif;
+}
+
+.sp-reconnect-box {
+    width: min(420px, calc(100vw - 32px));
+    padding: 32px;
+    border-top: 6px solid var(--qlik-green);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 24px 64px rgba(25, 66, 108, 0.28);
+    text-align: center;
+    color: var(--qlik-deep-blue);
+}
+
+.sp-reconnect-box h2 {
+    margin: 12px 0 6px 0;
+    font-size: 22px;
+    font-weight: bold;
+}
+
+.sp-reconnect-box p {
+    margin: 0 0 20px 0;
+    font-size: 15px;
+    color: var(--qlik-gray);
+}
+
+.sp-reconnect-spinner {
+    width: 32px;
+    height: 32px;
+    margin: 0 auto;
+    border: 3px solid var(--qlik-pebble);
+    border-top-color: var(--qlik-green);
+    border-radius: 50%;
+    animation: sp-spin 0.8s linear infinite;
+}
+
+/* While Blazor is still retrying: spinner and "Trying again". Once it gives up: the reload hint instead. */
+.sp-reconnect-gone,
+.sp-reconnect.components-reconnect-failed .sp-reconnect-waiting,
+.sp-reconnect.components-reconnect-resume-failed .sp-reconnect-waiting,
+.sp-reconnect.components-reconnect-rejected .sp-reconnect-waiting,
+.sp-reconnect.components-reconnect-failed .sp-reconnect-spinner,
+.sp-reconnect.components-reconnect-resume-failed .sp-reconnect-spinner,
+.sp-reconnect.components-reconnect-rejected .sp-reconnect-spinner {
+    display: none;
+}
+
+.sp-reconnect.components-reconnect-failed .sp-reconnect-gone,
+.sp-reconnect.components-reconnect-resume-failed .sp-reconnect-gone,
+.sp-reconnect.components-reconnect-rejected .sp-reconnect-gone {
+    display: block;
+}
+
+/* MudBlazor styles #components-reconnect-modal itself (solid page background, Material-style button); undo that. */
+#components-reconnect-modal.sp-reconnect {
+    background-color: rgba(24, 39, 69, 0.55) !important;
+    z-index: 2000 !important;
+}
+
+#components-reconnect-modal .sp-btn {
+    margin: 0 auto !important;
+    padding: 0 22px;
+    border-radius: 999px;
+    color: #fff;
+    font-size: 15px;
+    font-weight: bold;
+    letter-spacing: normal;
+    line-height: normal;
+    text-transform: none;
+}
+
+#components-reconnect-modal .sp-btn:hover {
+    background-color: var(--qlik-forest-green);
 }

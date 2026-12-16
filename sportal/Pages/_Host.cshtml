@@ -20,8 +20,30 @@
         <component type="typeof(App)" render-mode="ServerPrerendered" />
     </app>
 
+    <!-- Replaces Blazor's built-in "Rejoining the server..." message. Blazor finds this element by id and
+         adds components-reconnect-show / -retrying / -failed / -rejected classes to it; style.css shows it. -->
+    <div id="components-reconnect-modal" class="sp-reconnect" role="alertdialog" aria-labelledby="sp-reconnect-title">
+        <div class="sp-reconnect-box">
+            <div class="sp-reconnect-spinner" aria-hidden="true"></div>
+            <h2 id="sp-reconnect-title">Cannot connect to Sportal</h2>
+            <p class="sp-reconnect-waiting">Trying again&hellip;</p>
+            <p class="sp-reconnect-gone">Make sure Sportal is running, then reload the page.</p>
+            <button type="button" class="sp-btn sp-btn-primary" onclick="location.reload()">Reload</button>
+        </div>
+    </div>
+
     <script src="_framework/blazor.server.js"></script>
     <script src="_content/MudBlazor/MudBlazor.min.js"></script>
+
+    <!-- "rejected" means Sportal is reachable again but has restarted and lost this page's session.
+         Blazor's built-in message reloads the page then; do the same for the custom one above. -->
+    <script>
+        new MutationObserver(function () {
+            if (document.getElementById("components-reconnect-modal").classList.contains("components-reconnect-rejected")) {
+                location.reload();
+            }
+        }).observe(document.getElementById("components-reconnect-modal"), { attributes: true, attributeFilter: ["class"] });
+    </script>
 
     <!-- Materialize Initializers-->
     <script>window.blazorExtensions = {
