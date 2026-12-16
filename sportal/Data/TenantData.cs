@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Reflection.Metadata;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json.Serialization;
@@ -19,6 +20,8 @@ namespace sportal.Data
 		public string KeyID { get; set; }
 
 		public byte[] Certificate { get; set; }
+
+		public User[] Users { get; set; }
 
 		[NonSerialized]
 		private X509Certificate2 _x509;

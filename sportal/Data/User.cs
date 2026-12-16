@@ -2,6 +2,7 @@
 
 namespace sportal.Data
 {
+	[Serializable]
 	public class User
 	{
 		public string Subject { get; private set; }
@@ -20,6 +21,11 @@ namespace sportal.Data
 
 		public string[] Groups { get; private set; }
 
+		// Runtime-only flag: never written to JSON by either serializer in the project.
+		[System.Text.Json.Serialization.JsonIgnore]
+		[Newtonsoft.Json.JsonIgnore]
+		public bool isSportalGenerated { get; private set; }
+
 		public User(string subject, string displayName, string email, string title, string biography, string image, string imageURL, string[] groups)
 		{
 			this.Subject = subject;
@@ -33,7 +39,7 @@ namespace sportal.Data
 		}
 
 		public bool HasImageURL()
-		{ 
+		{
 			if (string.IsNullOrEmpty(ImageURL))
 			{
 				return false;
