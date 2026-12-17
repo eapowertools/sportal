@@ -8,17 +8,35 @@
     <MudText Typo="Typo.h6" Class="textCenter">An impersonation portal for Qlik Sense® Enterprise SaaS</MudText>
 </div>
 
-<div class="tenant-picker">
-    @if (Tenants.Length == 0)
-    {
-        <MudText Typo="Typo.body1" Class="tenant-picker-empty">
-            @(GlobalSettings.HIDE_SETTINGS
-                ? "No tenants have been added to Sportal yet."
-                : "No tenants yet. Open Settings (bottom right) to add one.")
-        </MudText>
-    }
-    else
-    {
+@if (Tenants.Length == 0)
+{
+    <section class="setup-card" aria-labelledby="setup-title">
+        <div class="setup-icon" aria-hidden="true">
+            <MudIcon Icon="@Icons.Material.Outlined.AddLink" />
+        </div>
+        <span class="sp-eyebrow">Getting started</span>
+        <h2 class="setup-title" id="setup-title">Connect a Qlik Cloud tenant</h2>
+        @if (GlobalSettings.HIDE_SETTINGS)
+        {
+            <p class="setup-text">Sportal signs demo users in to a Qlik Cloud tenant, but no tenant has been added yet. Ask the person who runs Sportal to add one.</p>
+        }
+        else
+        {
+            <p class="setup-text">Sportal signs demo users in to a Qlik Cloud tenant, but no tenant has been added yet. It only takes a minute:</p>
+            <ol class="setup-steps">
+                <li><span class="setup-step-number">1</span><span>In your tenant, create an <strong>API key</strong> as a Tenant Admin.</span></li>
+                <li><span class="setup-step-number">2</span><span>Click <strong>Add a tenant</strong> below and enter the tenant's hostname (like <code>yourtenant.ca.qlikcloud.com</code>) and the API key.</span></li>
+                <li><span class="setup-step-number">3</span><span>Sportal sets up sign-in on the tenant and shows its users.</span></li>
+            </ol>
+            <button class="sp-btn sp-btn-primary" @onclick="OnAddTenant">
+                <MudIcon Icon="@Icons.Material.Filled.Add" />Add a tenant
+            </button>
+        }
+    </section>
+}
+else
+{
+    <div class="tenant-picker">
         <MudSelect T="string" Label="Tenant" Variant="Variant.Outlined" Dense="true"
                    Value="@SelectedTenant?.Hostname" ValueChanged="@OnHostnameChanged"
                    AnchorOrigin="Origin.BottomCenter" TransformOrigin="Origin.TopCenter">
@@ -27,19 +45,20 @@
                 <MudSelectItem T="string" Value="@tenant.Hostname">@tenant.Hostname</MudSelectItem>
             }
         </MudSelect>
-    }
-</div>
-
-<div id="groupContainer" class="qlik-deep-blue">
-
-    <MudText Typo="Typo.h6" id="groupHeader" Class="textCenter white-text">Groups</MudText>
-    <div class="parentChipGroup">
-
-        @foreach (string group in ChipGroups)
-        {
-<span class="groupChip">@group</span>}
     </div>
-</div>
+
+    <div id="groupContainer" class="qlik-deep-blue">
+
+        <MudText Typo="Typo.h6" id="groupHeader" Class="textCenter white-text">Groups</MudText>
+        <div class="parentChipGroup">
+
+            @foreach (string group in ChipGroups)
+            {
+                <span class="groupChip">@group</span>
+            }
+        </div>
+    </div>
+}
 
 @code{
     [Parameter] public TenantData[] Tenants { get; set; } = new TenantData[0];
@@ -47,6 +66,9 @@
     [Parameter] public TenantData SelectedTenant { get; set; }
 
     [Parameter] public EventCallback<TenantData> SelectedTenantChanged { get; set; }
+
+    // Opens the settings dialog, from the "Add a tenant" button shown when there are no tenants.
+    [Parameter] public EventCallback OnAddTenant { get; set; }
 
     // Every group used by the selected tenant's users, in the order they're first seen.
     private IEnumerable<string> ChipGroups =>

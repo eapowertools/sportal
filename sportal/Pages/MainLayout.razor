@@ -10,7 +10,7 @@
 <MudSnackbarProvider />
 
 <div id="mainLayoutMaxWidth" class="center">
-    <PageHeader Tenants="@tenants" SelectedTenant="@selectedTenant" SelectedTenantChanged="@SelectTenant" />
+    <PageHeader Tenants="@tenants" SelectedTenant="@selectedTenant" SelectedTenantChanged="@SelectTenant" OnAddTenant="@OpenSettings" />
 
     <UserTiles Tenant="@selectedTenant" />
 
@@ -18,7 +18,7 @@
 </div>
 @if (!GlobalSettings.HIDE_SETTINGS)
 {
-    <SettingsDialog />
+    <SettingsDialog @ref="settingsDialog" />
 }
 
 @code {
@@ -27,6 +27,13 @@
     private TenantData[] tenants = new TenantData[0];
     private TenantData selectedTenant;
     private string selectedHostname;
+
+    private SettingsDialog settingsDialog;
+
+    private void OpenSettings()
+    {
+        settingsDialog?.Open();
+    }
 
     protected override async Task OnInitializedAsync()
     {

@@ -728,12 +728,115 @@ h6 {
     margin: 8px auto 16px auto;
 }
 
-.tenant-picker-empty,
 .tiles-message {
     text-align: center;
     color: var(--qlik-gray);
 }
 
+/* "Connect a Qlik Cloud tenant" screen, shown on the main page when no tenants have been added. */
+.setup-card {
+    width: min(560px, calc(100% - 32px));
+    margin: 24px auto 32px auto;
+    padding: 32px 36px;
+    box-sizing: border-box;
+    border-top: 6px solid var(--qlik-green);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 12px 40px rgba(25, 66, 108, 0.14);
+    text-align: center;
+    color: var(--qlik-deep-blue);
+    font-family: 'Inter', system-ui, sans-serif;
+}
+
+.setup-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 16px auto;
+    border-radius: 50%;
+    background: var(--qlik-dew);
+    color: var(--qlik-forest-green);
+}
+
+.setup-icon .mud-icon-root {
+    width: 32px;
+    height: 32px;
+    font-size: 32px;
+}
+
+.setup-title {
+    margin: 4px 0 8px 0;
+    font-size: 26px;
+    font-weight: bold;
+    line-height: 1.2;
+}
+
+.setup-text {
+    margin: 0 0 20px 0;
+    font-size: 15px;
+    color: var(--qlik-gray);
+}
+
+.setup-steps {
+    margin: 0 0 24px 0;
+    padding: 0;
+    list-style: none;
+    text-align: left;
+}
+
+.setup-steps li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--qlik-light-stone);
+    font-size: 15px;
+    line-height: 1.45;
+}
+
+.setup-steps li + li {
+    margin-top: 8px;
+}
+
+.setup-step-number {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--qlik-green);
+    color: #fff;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.setup-steps code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px;
+    color: var(--qlik-gray);
+}
+
+.setup-card .sp-btn .mud-icon-root {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+}
+
 .tiles-message {
     margin: 24px 0 0 0;
+}
+
+.setup-steps code {
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+    .setup-card {
+        padding: 24px 18px;
+    }
 }

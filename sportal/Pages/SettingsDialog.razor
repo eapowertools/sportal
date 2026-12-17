@@ -185,6 +185,13 @@
         DialogIsOpen = true;
     }
 
+    // Lets other components open the dialog (e.g. the "Add a tenant" button on the setup screen).
+    public void Open()
+    {
+        DialogIsOpen = true;
+        StateHasChanged();
+    }
+
     private async Task DownloadCertificate(string tenantHostname)
     {
         try
