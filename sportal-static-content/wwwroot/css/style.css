@@ -688,3 +688,19 @@ h6 {
 #components-reconnect-modal .sp-btn:hover {
     background-color: var(--qlik-forest-green);
 }
+
+/* "Setting up…" state of the Add tenant button: disabled, but not faded, with a white spinner. */
+.sp-btn.sp-btn-busy:disabled {
+    opacity: 1;
+    cursor: progress;
+}
+
+.sp-btn-busy .sp-spinner {
+    border-color: rgba(255, 255, 255, 0.4);
+    border-top-color: #fff;
+}
+
+.sp-field input:disabled {
+    background: var(--qlik-light-stone);
+    color: var(--qlik-gray);
+}

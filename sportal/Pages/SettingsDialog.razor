@@ -21,7 +21,7 @@
                     <span class="sp-count">@(tenants?.Length ?? 0)</span>
                 </div>
 
-                @if (tenants == null || tenants.Length == 0)
+                @if ((tenants == null || tenants.Length == 0) && addingTenant == null)
                 {
                     <div class="sp-empty">
                         <MudIcon Icon="@Icons.Material.Outlined.CloudOff" />
@@ -81,6 +81,21 @@
                                         </td>
                                     </tr>
                                 }
+                                @if (addingTenant != null)
+                                {
+                                    <tr class="sp-row-busy">
+                                        <td class="sp-host">
+                                            <span class="sp-dot"></span>@addingTenant
+                                        </td>
+                                        <td class="sp-key">Setting up…</td>
+                                        <td class="sp-actions">
+                                            <span class="sp-icon-btn sp-icon-btn-busy" role="status" title="Setting up…">
+                                                <span class="sp-spinner"></span>
+                                                <span class="sp-visually-hidden">Setting up @addingTenant</span>
+                                            </span>
+                                        </td>
+                                    </tr>
+                                }
                             </tbody>
                         </table>
                     </div>
@@ -92,15 +107,24 @@
                 <div class="sp-form">
                     <label class="sp-field">
                         <span>Hostname</span>
-                        <input type="text" placeholder="yourtenant.us.qlikcloud.com" @bind="hostname" @bind:event="oninput" />
+                        <input type="text" placeholder="yourtenant.us.qlikcloud.com" disabled="@(addingTenant != null)" @bind="hostname" @bind:event="oninput" />
                     </label>
                     <label class="sp-field">
                         <span>API key</span>
-                        <input type="password" placeholder="Paste an API key" autocomplete="off" @bind="apiKey" @bind:event="oninput" />
+                        <input type="password" placeholder="Paste an API key" autocomplete="off" disabled="@(addingTenant != null)" @bind="apiKey" @bind:event="oninput" />
                     </label>
-                    <button class="sp-btn sp-btn-primary" disabled="@(!CanAddTenant)" @onclick="AddTenant">
-                        <MudIcon Icon="@Icons.Material.Filled.Add" />Add tenant
-                    </button>
+                    @if (addingTenant != null)
+                    {
+                        <button class="sp-btn sp-btn-primary sp-btn-busy" disabled>
+                            <span class="sp-spinner"></span>Setting up…
+                        </button>
+                    }
+                    else
+                    {
+                        <button class="sp-btn sp-btn-primary" disabled="@(!CanAddTenant)" @onclick="AddTenant">
+                            <MudIcon Icon="@Icons.Material.Filled.Add" />Add tenant
+                        </button>
+                    }
                 </div>
             </section>
         </div>
@@ -132,6 +156,9 @@
 
     // Hostnames whose delete is still running; drives the per-row spinner.
     readonly HashSet<string> deletingTenants = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    // Hostname being set up by this dialog's Add button, if any; shown as a pending row.
+    string addingTenant;
 
     // Hostname whose row is showing the "Delete this tenant?" confirmation, if any.
     string confirmingDelete;
@@ -181,7 +208,7 @@
         }, severity);
 
     private bool CanAddTenant =>
-        !string.IsNullOrWhiteSpace(hostname) && !string.IsNullOrWhiteSpace(apiKey);
+        addingTenant == null && !string.IsNullOrWhiteSpace(hostname) && !string.IsNullOrWhiteSpace(apiKey);
 
     private static string MaskKey(string key)
     {
@@ -195,9 +222,14 @@
         if (!CanAddTenant)
             return;
 
+        addingTenant = hostname.ToLower();
+
+        // Yield so Blazor renders the pending row and spinner before the (possibly slow) setup starts.
+        await Task.Yield();
+
         try
         {
-            TenantData added = JWTServiceInstance.AddNewTenant(hostname, apiKey);
+            TenantData added = await JWTServiceInstance.AddNewTenantAsync(hostname, apiKey);
             tenants = await JWTServiceInstance.GetTenantDataAsync();
             Notify("Tenant added", $"Added {added.Hostname}", Severity.Success);
             hostname = string.Empty;
@@ -205,7 +237,12 @@
         }
         catch (Exception ex)
         {
+            // Inputs keep their values so the add can be retried.
             Notify("Couldn't add tenant", ex.Message, Severity.Error);
+        }
+        finally
+        {
+            addingTenant = null;
         }
     }
 

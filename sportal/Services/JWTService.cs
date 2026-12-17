@@ -22,6 +22,10 @@ namespace sportal.Services
 		// only read or changed while holding _tenantsLock.
 		private readonly HashSet<string> _deletingHosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+		// Hostnames being set up by AddNewTenantAsync; not in _tenants until setup finishes.
+		// Only read or changed while holding _tenantsLock.
+		private readonly HashSet<string> _addingHosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
 		public JWTService(UserService userService)
 		{
 			Console.WriteLine("Looking for 'tenants.tdf' file in: " + SportalFolder.WorkingDirectory);
@@ -148,7 +152,7 @@ namespace sportal.Services
 			return fileStream;
 		}
 
-		internal TenantData AddNewTenant(string hostname, string apiKey)
+		internal async Task<TenantData> AddNewTenantAsync(string hostname, string apiKey)
 		{
 			string normalizedHost = hostname.ToLower();
 			if (string.IsNullOrWhiteSpace(apiKey))
@@ -156,29 +160,57 @@ namespace sportal.Services
 				throw new ArgumentException("An API key is required.");
 			}
 
+			TenantData newTenant;
 			lock (_tenantsLock)
 			{
 				if (_deletingHosts.Contains(normalizedHost))
 				{
 					throw new InvalidOperationException($"'{normalizedHost}' is still being deleted. Try again once it's gone.");
 				}
+				if (_addingHosts.Contains(normalizedHost))
+				{
+					throw new InvalidOperationException($"'{normalizedHost}' is already being set up.");
+				}
 				if (_tenants.GetTenant(normalizedHost) != null)
 				{
 					throw new InvalidOperationException($"'{normalizedHost}' has already been added.");
 				}
+				// Reserve the hostname so nobody else can add it while it's being set up.
+				_addingHosts.Add(normalizedHost);
+			}
 
+			try
+			{
 				using X509Certificate2 certificate = GenerateCertificate();
-				TenantData newTenant = new TenantData()
+				newTenant = new TenantData()
 				{
 					Hostname = normalizedHost,
 					ApiKey = apiKey.Trim(),
 					Certificate = certificate.Export(X509ContentType.Pkcs12)
 				};
 
-				_tenants.AddTenant(newTenant);
-				SaveTenantData();
-				return newTenant;
+				// TODO: long-running backend setup for this tenant goes here (e.g. calls to the
+				// tenant's APIs using newTenant.ApiKey, such as registering newTenant's certificate
+				// and setting newTenant.Issuer / KeyID / WebIntegrationID). Keep it async (await ...),
+				// not blocking, so the UI stays responsive and the spinner keeps animating.
+				// If this throws, the tenant is not added and can be added again.
+				await Task.Delay(5000);
+
+				lock (_tenantsLock)
+				{
+					_tenants.AddTenant(newTenant);
+					SaveTenantData();
+				}
 			}
+			finally
+			{
+				lock (_tenantsLock)
+				{
+					_addingHosts.Remove(normalizedHost);
+				}
+			}
+
+			return newTenant;
 		}
 
 		internal async Task DeleteTenantAsync(string hostname)
