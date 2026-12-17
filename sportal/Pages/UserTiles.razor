@@ -4,7 +4,7 @@
 @using System.Net.Http.Headers
 @inject IJSRuntime JSRuntime;
 @inject UserService UserServiceInstance
-@inject JWTService JWTServiceInstance
+@inject SportalService SportalServiceInstance
 
 
 <MudGrid Spacing="6" Class="user-grid">
@@ -45,7 +45,7 @@
         try
         {
             // get JWT token
-            LoginObject lo = await JWTServiceInstance.GetLoginObjectAsync(tenantHostname: "fds", u);
+            LoginObject lo = await SportalServiceInstance.GetLoginObjectAsync(tenantHostname: "fds", u);
 
             // make call to login
             await JSRuntime.InvokeAsync<string>("blazorExtensions.JWTLogin", lo.Hostname, lo.WebIntegrationID, lo.JWTToken);

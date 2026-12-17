@@ -12,7 +12,8 @@ using sportal.Data;
 
 namespace sportal.Services
 {
-	public class JWTService
+	// Sportal's main service: tenants (adding, setup, deleting, saving), their certificates, and JWT login tokens.
+	public class SportalService
 	{
 		private Tenants _tenants = null;
 
@@ -26,7 +27,7 @@ namespace sportal.Services
 		// Only read or changed while holding _tenantsLock.
 		private readonly HashSet<string> _addingHosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-		public JWTService(UserService userService)
+		public SportalService(UserService userService)
 		{
 			Console.WriteLine("Looking for 'tenants.tdf' file in: " + SportalFolder.WorkingDirectory);
 			//try to load tenant data file

@@ -23,7 +23,7 @@ namespace sportal
 			services.AddRazorPages();
 			services.AddServerSideBlazor();
 			services.AddSingleton<UserService>();
-			services.AddSingleton<JWTService>();
+			services.AddSingleton<SportalService>();
 			services.AddMudServices(config =>
 			{
 				config.SnackbarConfiguration.PositionClass = Defaults.Classes.Position.TopRight;

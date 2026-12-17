@@ -2,7 +2,7 @@
 @using sportal.Services
 
 @inject IJSRuntime JSRuntime
-@inject JWTService JWTServiceInstance
+@inject SportalService SportalServiceInstance
 @inject ISnackbar Snackbar
 
 <MudDialog @bind-Visible="DialogIsOpen" Options="dialogOptions" Class="sp-mud-dialog" aria-labelledby="sp-dialog-title">
@@ -43,7 +43,7 @@
                             <tbody>
                                 @foreach (var tenant in tenants)
                                 {
-                                    bool isDeleting = deletingTenants.Contains(tenant.Hostname) || JWTServiceInstance.IsDeleting(tenant.Hostname);
+                                    bool isDeleting = deletingTenants.Contains(tenant.Hostname) || SportalServiceInstance.IsDeleting(tenant.Hostname);
                                     bool isConfirming = !isDeleting && string.Equals(confirmingDelete, tenant.Hostname, StringComparison.OrdinalIgnoreCase);
                                     <tr class="@(isDeleting ? "sp-row-busy" : isConfirming ? "sp-row-confirm" : null)">
                                         <td class="sp-host">
@@ -170,7 +170,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        tenants = await JWTServiceInstance.GetTenantDataAsync();
+        tenants = await SportalServiceInstance.GetTenantDataAsync();
     }
 
     private void OpenDialog()
@@ -182,7 +182,7 @@
     {
         try
         {
-            var fileStream = JWTServiceInstance.GetCertificateFilestream(tenantHostname);
+            var fileStream = SportalServiceInstance.GetCertificateFilestream(tenantHostname);
             var fileName = $"sportal-{tenantHostname.Replace(':', '_')}.pfx";
 
             using var streamRef = new DotNetStreamReference(stream: fileStream);
@@ -229,8 +229,8 @@
 
         try
         {
-            TenantData added = await JWTServiceInstance.AddNewTenantAsync(hostname, apiKey);
-            tenants = await JWTServiceInstance.GetTenantDataAsync();
+            TenantData added = await SportalServiceInstance.AddNewTenantAsync(hostname, apiKey);
+            tenants = await SportalServiceInstance.GetTenantDataAsync();
             Notify("Tenant added", $"Added {added.Hostname}", Severity.Success);
             hostname = string.Empty;
             apiKey = string.Empty;
@@ -262,8 +262,8 @@
 
         try
         {
-            await JWTServiceInstance.DeleteTenantAsync(tenantHostname);
-            tenants = await JWTServiceInstance.GetTenantDataAsync();
+            await SportalServiceInstance.DeleteTenantAsync(tenantHostname);
+            tenants = await SportalServiceInstance.GetTenantDataAsync();
             Notify("Tenant deleted", $"Removed {tenantHostname}", Severity.Success);
         }
         catch (Exception ex)
