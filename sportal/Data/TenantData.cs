@@ -26,6 +26,11 @@ namespace sportal.Data
 		[Newtonsoft.Json.JsonIgnore]
 		public User[] Users { get; set; }
 
+		// Why the last user fetch failed, or null if it succeeded or hasn't finished. Not saved either.
+		[System.Text.Json.Serialization.JsonIgnore]
+		[Newtonsoft.Json.JsonIgnore]
+		public string UsersError { get; set; }
+
 		[NonSerialized]
 		private X509Certificate2 _x509;
 

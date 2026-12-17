@@ -29,6 +29,13 @@ namespace sportal.Services
 
 		private const string IDP_DESCRIPTION_PREFIX = "Sportal JWT ";
 
+		// Qlik's own built-in groups. Every user is in them, they aren't real groups, and sending one
+		// in a sign-in token's "groups" claim makes Qlik fail with "Failed to create user groups" (BULK-01).
+		private static readonly HashSet<string> IGNORED_QLIK_GROUPS = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+		{
+			"com.qlik.Everyone"
+		};
+
 		// Creates the web integration and JWT IdP in the Qlik tenant, and stores
 		// WebIntegrationID, Issuer and KeyID on the tenant. If any step fails,
 		// anything already created is removed again before the error is rethrown.
@@ -64,7 +71,174 @@ namespace sportal.Services
 			}
 		}
 
-		// Fetches every user in the Qlik tenant (all pages of /api/v1/users), with the names of their assigned groups.
+		// Works out why a sign-in to the tenant might have failed, by checking what Sportal can see with the
+		// tenant's API key: the clock against Qlik's, the web integration's allowed origins, and the JWT IdP
+		// that the token points at. Returns one plain-English line per problem found (empty if none), and
+		// writes the full details, including the decoded token (not its signature), to the console.
+		internal async Task<List<string>> DiagnoseSignInAsync(string tenantHostname, string pageOrigin, string jwtToken)
+		{
+			List<string> problems = new List<string>();
+			TenantData tenant = _tenants.GetTenant(tenantHostname);
+			if (tenant == null)
+			{
+				problems.Add("'" + tenantHostname + "' is no longer in Sportal's tenant list.");
+				return problems;
+			}
+
+			Console.WriteLine("---- Sign-in diagnosis for '" + tenant.Hostname + "' ----");
+			Console.WriteLine("Page origin: " + pageOrigin + ", web integration: " + tenant.WebIntegrationID + ", issuer: " + tenant.Issuer + ", key ID: " + tenant.KeyID);
+			Console.WriteLine("Sportal clock (UTC): " + DateTime.UtcNow.ToString("o") + ", time zone: " + TimeZoneInfo.Local.Id);
+
+			// 1. The token.
+			JwtSecurityToken token = null;
+			try
+			{
+				token = new JwtSecurityTokenHandler().ReadJwtToken(jwtToken);
+				Console.WriteLine("Token header: " + token.Header.SerializeToJson());
+				Console.WriteLine("Token payload: " + token.Payload.SerializeToJson());
+			}
+			catch (Exception e)
+			{
+				problems.Add("Sportal couldn't read the token it made: " + e.Message);
+			}
+
+			// 2. The clock. Every Qlik response carries its own time in the Date header.
+			try
+			{
+				using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, "https://" + tenant.Hostname + "/api/v1/users/me");
+				request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tenant.ApiKey);
+				DateTime sent = DateTime.UtcNow;
+				using HttpResponseMessage response = await _qlikHttpClient.SendAsync(request);
+				DateTime received = DateTime.UtcNow;
+				if (response.Headers.Date.HasValue)
+				{
+					DateTime qlikTime = response.Headers.Date.Value.UtcDateTime;
+					DateTime sportalTime = sent + TimeSpan.FromTicks((received - sent).Ticks / 2);
+					double skewSeconds = (sportalTime - qlikTime).TotalSeconds;
+					Console.WriteLine("Qlik clock (UTC): " + qlikTime.ToString("o") + ", Sportal is " + skewSeconds.ToString("+0;-0") + "s off");
+					// The Date header only has whole seconds, so a few seconds of difference is noise.
+					if (Math.Abs(skewSeconds) > 30)
+					{
+						problems.Add("This computer's clock is " + FormatDuration(Math.Abs(skewSeconds)) + (skewSeconds > 0 ? " ahead of" : " behind") + " Qlik's. Sign-in tokens are only valid for 3 minutes either side of now, so fix the clock (on Windows: Settings > Time & language > Date & time > Sync now).");
+					}
+				}
+				if (token != null && response.Headers.Date.HasValue)
+				{
+					DateTime qlikTime = response.Headers.Date.Value.UtcDateTime;
+					if (token.ValidFrom > qlikTime || token.ValidTo < qlikTime)
+					{
+						problems.Add("By Qlik's clock the token wasn't valid: it ran from " + token.ValidFrom.ToString("HH:mm:ss") + " to " + token.ValidTo.ToString("HH:mm:ss") + " UTC, and Qlik's time was " + qlikTime.ToString("HH:mm:ss") + " UTC.");
+					}
+				}
+			}
+			catch (Exception e)
+			{
+				Console.WriteLine("Couldn't read Qlik's clock: " + e.Message);
+			}
+
+			// 3. The web integration: it must exist and allow the address this page was opened from.
+			try
+			{
+				JObject webIntegration = await SendQlikRequestAsync(tenant, HttpMethod.Get, "/api/v1/web-integrations/" + tenant.WebIntegrationID);
+				string[] validOrigins = webIntegration?["validOrigins"]?.ToObject<string[]>() ?? new string[0];
+				Console.WriteLine("Web integration " + tenant.WebIntegrationID + " allows: " + string.Join(", ", validOrigins));
+				bool allowed = false;
+				foreach (string origin in validOrigins)
+				{
+					if (string.Equals(origin.TrimEnd('/'), pageOrigin, StringComparison.OrdinalIgnoreCase))
+					{
+						allowed = true;
+					}
+				}
+				if (!allowed)
+				{
+					problems.Add("This page is open at " + pageOrigin + ", but the tenant's web integration only allows " + (validOrigins.Length == 0 ? "no origins" : string.Join(", ", validOrigins)) + ". Open Sportal at an allowed address, or add " + pageOrigin + " to web integration " + tenant.WebIntegrationID + " in the Qlik management console.");
+				}
+			}
+			catch (QlikApiException e) when (e.StatusCode == HttpStatusCode.NotFound)
+			{
+				problems.Add("The tenant's web integration (" + tenant.WebIntegrationID + ") no longer exists in Qlik. Delete the tenant in Sportal's Settings and add it again.");
+			}
+			catch (Exception e)
+			{
+				Console.WriteLine("Couldn't check the web integration: " + e.Message);
+			}
+
+			// 4. The JWT IdP: one must match this Sportal's certificate, issuer and key ID.
+			try
+			{
+				string thumbprint = tenant.GetPublicKeyThumbprint();
+				List<JObject> identityProviders = await GetAllAsync(tenant, "/api/v1/identity-providers?limit=100");
+				List<JObject> jwtIdentityProviders = new List<JObject>();
+				foreach (JObject identityProvider in identityProviders)
+				{
+					if (identityProvider["protocol"]?.ToString() == "jwtAuth")
+					{
+						jwtIdentityProviders.Add(identityProvider);
+						Console.WriteLine("JWT IdP " + identityProvider["id"] + ": active=" + identityProvider["active"] + ", issuer=" + identityProvider["options"]?["issuer"] + ", kid=" + identityProvider["options"]?["staticKeys"]?[0]?["kid"] + ", description=" + identityProvider["description"]);
+					}
+				}
+
+				JObject ours = null;
+				foreach (JObject identityProvider in jwtIdentityProviders)
+				{
+					if ((identityProvider["description"]?.ToString() ?? "").Contains(thumbprint, StringComparison.OrdinalIgnoreCase))
+					{
+						ours = identityProvider;
+					}
+				}
+
+				if (ours == null)
+				{
+					problems.Add("The tenant has no JWT identity provider for this Sportal's certificate (" + jwtIdentityProviders.Count + " other JWT IdPs found). If this tenant was added from a different Sportal install, or its IdP was deleted in Qlik, delete the tenant here and add it again.");
+				}
+				else
+				{
+					if (ours["active"]?.Type == JTokenType.Boolean && !(bool)ours["active"])
+					{
+						problems.Add("The tenant's JWT identity provider for Sportal is turned off. Turn it on in the Qlik management console.");
+					}
+					if (ours["options"]?["issuer"]?.ToString() != tenant.Issuer)
+					{
+						problems.Add("The JWT identity provider's issuer (" + ours["options"]?["issuer"] + ") doesn't match the token's (" + tenant.Issuer + ").");
+					}
+					string idpKeyId = ours["options"]?["staticKeys"]?[0]?["kid"]?.ToString();
+					if (idpKeyId != null && idpKeyId != tenant.KeyID)
+					{
+						problems.Add("The JWT identity provider's key ID (" + idpKeyId + ") doesn't match the token's (" + tenant.KeyID + ").");
+					}
+				}
+			}
+			catch (Exception e)
+			{
+				Console.WriteLine("Couldn't check the JWT identity providers: " + e.Message);
+			}
+
+			foreach (string problem in problems)
+			{
+				Console.WriteLine("Problem: " + problem);
+			}
+			Console.WriteLine(problems.Count == 0 ? "No problems found that Sportal can check." : "");
+			Console.WriteLine("---- End of sign-in diagnosis ----");
+			return problems;
+		}
+
+		private static string FormatDuration(double seconds)
+		{
+			TimeSpan duration = TimeSpan.FromSeconds(seconds);
+			if (duration.TotalHours >= 1)
+			{
+				return (int)duration.TotalHours + "h " + duration.Minutes + "m";
+			}
+			if (duration.TotalMinutes >= 1)
+			{
+				return (int)duration.TotalMinutes + "m " + duration.Seconds + "s";
+			}
+			return duration.Seconds + "s";
+		}
+
+		// Fetches every user in the Qlik tenant (all pages of /api/v1/users), with the names of their assigned groups
+		// (apart from Qlik's built-in ones, see IGNORED_QLIK_GROUPS).
 		// Qlik has no title or biography for a user, so those are left empty.
 		private async Task<User[]> FetchQlikUsersAsync(TenantData tenant)
 		{
@@ -78,7 +252,7 @@ namespace sportal.Services
 					foreach (JToken group in assignedGroups)
 					{
 						string groupName = group["name"]?.ToString();
-						if (!string.IsNullOrEmpty(groupName))
+						if (!string.IsNullOrEmpty(groupName) && !IGNORED_QLIK_GROUPS.Contains(groupName))
 						{
 							groups.Add(groupName);
 						}

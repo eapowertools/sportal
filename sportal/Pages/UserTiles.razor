@@ -1,21 +1,33 @@
 ﻿@using sportal.Data
 @using sportal.Services
-@using System.Net.Http
-@using System.Net.Http.Headers
 @inject IJSRuntime JSRuntime;
-@inject UserService UserServiceInstance
 @inject SportalService SportalServiceInstance
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
 
+
+@if (Tenant != null && Tenant.Users == null)
+{
+    <MudText Typo="Typo.body1" Class="tiles-message">
+        @(Tenant.UsersError == null
+            ? "Loading users from " + Tenant.Hostname + "…"
+            : "Couldn't load users from " + Tenant.Hostname + ": " + Tenant.UsersError)
+    </MudText>
+}
+else if (Tenant != null && Tenant.Users.Length == 0)
+{
+    <MudText Typo="Typo.body1" Class="tiles-message">@Tenant.Hostname has no users.</MudText>
+}
 
 <MudGrid Spacing="6" Class="user-grid">
-    @foreach (User u in _users)
+    @foreach (User u in Tenant?.Users ?? new User[0])
     {
         <MudItem xs="12" sm="6" md="3">
             <MudCard Class="qlik-green user-card" Elevation="2">
                 <MudCardContent Class="user-card-content">
                     <MudText Typo="Typo.h6" Class="display-name">@u.DisplayName</MudText>
                     <MudText Typo="Typo.subtitle2" Class="user-title">@u.Title</MudText>
-                    <img src="@u.Image" alt="" class="circle responsive-img-custom valign">
+                    <img src="@(string.IsNullOrEmpty(u.Image) ? DEFAULT_AVATAR : u.Image)" alt="" class="circle responsive-img-custom valign">
                     <MudText Typo="Typo.body2" Class="user-bio">@u.Biography</MudText>
 
                     <div class="parentChipGroup">
@@ -33,27 +45,83 @@
     }
 </MudGrid>
 
-@code { private User[] _users;
+@code {
+    // The tenant whose users are shown, and that the login buttons sign in to.
+    [Parameter] public TenantData Tenant { get; set; }
 
-    protected override async Task OnInitializedAsync()
-    {
-        _users = await UserServiceInstance.GetUserListAsync();
-    }
+    // Qlik users have no picture, so they get a plain avatar: a gray figure on Pebble.
+    private static readonly string DEFAULT_AVATAR = "data:image/svg+xml," + Uri.EscapeDataString(
+        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 132 132'>" +
+        "<rect width='132' height='132' fill='#E9E9E9'/>" +
+        "<circle cx='66' cy='52' r='24' fill='#54565A'/>" +
+        "<path d='M22 132c0-26 20-44 44-44s44 18 44 44z' fill='#54565A'/>" +
+        "</svg>");
 
     private async Task LoginButton(MouseEventArgs e, User u)
     {
+        if (Tenant == null)
+        {
+            return;
+        }
+
+        string tenantHostname = Tenant.Hostname;
+        LoginObject lo = null;
         try
         {
             // get JWT token
-            LoginObject lo = await SportalServiceInstance.GetLoginObjectAsync(tenantHostname: "fds", u);
+            lo = await SportalServiceInstance.GetLoginObjectAsync(tenantHostname, u);
 
-            // make call to login
-            await JSRuntime.InvokeAsync<string>("blazorExtensions.JWTLogin", lo.Hostname, lo.WebIntegrationID, lo.JWTToken);
+            // make call to login; returns "" on success, otherwise Qlik's status and reason
+            string error = await JSRuntime.InvokeAsync<string>("blazorExtensions.JWTLogin", lo.Hostname, lo.WebIntegrationID, lo.JWTToken);
+            if (!string.IsNullOrEmpty(error))
+            {
+                Console.WriteLine("Login failed for " + u.DisplayName + " (" + u.Subject + ") on " + tenantHostname + ": Qlik answered " + error);
+                await ExplainLoginFailureAsync(u, tenantHostname, lo, "Qlik answered " + error + ".");
+            }
         }
-        catch
+        catch (JSException ex)
         {
-            Console.WriteLine("Login failed. Please validate that Sportal has been configured correctly.");
+            // fetch() itself failed: usually the browser blocked the call because this page's address
+            // isn't an allowed origin of the tenant's web integration.
+            Console.WriteLine("Login failed for " + u.DisplayName + " on " + tenantHostname + ": " + ex.Message);
+            await ExplainLoginFailureAsync(u, tenantHostname, lo, "The browser couldn't reach " + tenantHostname + ".");
         }
-    }}
+        catch (Exception ex)
+        {
+            Console.WriteLine("Login failed for " + u.DisplayName + " on " + tenantHostname + ": " + ex.Message);
+            Notify("Couldn't sign in as " + u.DisplayName, ex.Message, Severity.Error);
+        }
+    }
 
+    // Asks SportalService what might be wrong, and shows its findings under what Qlik or the browser said.
+    private async Task ExplainLoginFailureAsync(User u, string tenantHostname, LoginObject lo, string whatHappened)
+    {
+        List<string> problems = new List<string>();
+        if (lo != null)
+        {
+            string pageOrigin = new Uri(Navigation.BaseUri).GetLeftPart(UriPartial.Authority);
+            problems = await SportalServiceInstance.DiagnoseSignInAsync(tenantHostname, pageOrigin, lo.JWTToken);
+        }
 
+        string message = problems.Count == 0
+            ? whatHappened + " Sportal checked its clock, this page's address, and the tenant's web integration and JWT identity provider, and found nothing wrong. Full details are in Sportal's console window."
+            : whatHappened + " Likely cause: " + string.Join(" Also: ", problems);
+        Notify("Couldn't sign in as " + u.DisplayName, message, Severity.Error, stayOpen: true);
+    }
+
+    // Snackbar with a bold title line above the message.
+    private void Notify(string title, string message, Severity severity, bool stayOpen = false) =>
+        Snackbar.Add(builder =>
+        {
+            builder.OpenElement(0, "strong");
+            builder.AddContent(1, title);
+            builder.CloseElement();
+            builder.OpenElement(2, "div");
+            builder.AddContent(3, message);
+            builder.CloseElement();
+        }, severity, config =>
+        {
+            config.RequireInteraction = stayOpen;
+            config.ShowCloseIcon = stayOpen;
+        });
+}

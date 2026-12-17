@@ -28,6 +28,22 @@ namespace sportal.Services
 		// Only read or changed while holding _tenantsLock.
 		private readonly HashSet<string> _addingHosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+		// Raised when a tenant is added or deleted, or a tenant's users finish loading (or fail to).
+		// Raised on a background thread: Blazor components should handle it with InvokeAsync.
+		public event Action TenantsChanged;
+
+		private void OnTenantsChanged()
+		{
+			try
+			{
+				TenantsChanged?.Invoke();
+			}
+			catch (Exception e)
+			{
+				Console.WriteLine("A TenantsChanged handler failed: " + e.Message);
+			}
+		}
+
 		public SportalService(UserService userService)
 		{
 			Console.WriteLine("Looking for 'tenants.tdf' file in: " + SportalFolder.WorkingDirectory);
@@ -60,13 +76,19 @@ namespace sportal.Services
 			{
 				User[] users = await FetchQlikUsersAsync(tenant);
 				tenant.Users = users;
+				tenant.UsersError = null;
 				Console.WriteLine("Loaded " + users.Length + " users from '" + tenant.Hostname + "'.");
 				return true;
 			}
 			catch (Exception e)
 			{
+				tenant.UsersError = e.Message;
 				Console.WriteLine("Failed to load users from '" + tenant.Hostname + "': " + e.Message);
 				return false;
+			}
+			finally
+			{
+				OnTenantsChanged();
 			}
 		}
 
@@ -140,9 +162,11 @@ namespace sportal.Services
 			{
 				tokenDescriptor.Subject.AddClaim(new Claim("picture", user.ImageURL));
 			}
-			for (int i = 0; i < user.Groups.Length; i++)
+			// Added as a string array so "groups" is always a JSON array, even with one group
+			// (separate "groups" claims collapse to a plain string when there's only one).
+			if (user.Groups.Length > 0)
 			{
-				tokenDescriptor.Subject.AddClaim(new Claim("groups", user.Groups[i]));
+				tokenDescriptor.Claims = new Dictionary<string, object>() { ["groups"] = user.Groups };
 			}
 
 			var token = tokenHandler.CreateToken(tokenDescriptor);
@@ -154,6 +178,10 @@ namespace sportal.Services
 		{
 			TenantData td = _tenants.GetTenant(tenantHostname)
 				?? throw new InvalidOperationException($"No tenant named '{tenantHostname}' has been added.");
+			if (string.IsNullOrEmpty(td.WebIntegrationID) || string.IsNullOrEmpty(td.Issuer) || string.IsNullOrEmpty(td.KeyID))
+			{
+				throw new InvalidOperationException($"'{td.Hostname}' isn't set up for sign-in. Delete it in Settings and add it again.");
+			}
 			Task<LoginObject> loginObjectTask = new Task<LoginObject>(() =>
 			{
 				LoginObject loginObject = new LoginObject() { Hostname = td.Hostname, WebIntegrationID = td.WebIntegrationID };
@@ -247,6 +275,7 @@ namespace sportal.Services
 					_tenants.AddTenant(newTenant);
 					SaveTenantData();
 				}
+				OnTenantsChanged();
 			}
 			finally
 			{
@@ -283,6 +312,7 @@ namespace sportal.Services
 					_tenants.DeleteTenant(tenant.Hostname);
 					SaveTenantData();
 				}
+				OnTenantsChanged();
 			}
 			finally
 			{

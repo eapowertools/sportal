@@ -1,4 +1,8 @@
 ﻿@inherits LayoutComponentBase
+@implements IDisposable
+@using sportal.Data
+@using sportal.Services
+@inject SportalService SportalServiceInstance
 
 <MudThemeProvider Theme="@theme" />
 <MudPopoverProvider />
@@ -6,9 +10,9 @@
 <MudSnackbarProvider />
 
 <div id="mainLayoutMaxWidth" class="center">
-    <PageHeader />
+    <PageHeader Tenants="@tenants" SelectedTenant="@selectedTenant" SelectedTenantChanged="@SelectTenant" />
 
-    <UserTiles />
+    <UserTiles Tenant="@selectedTenant" />
 
     <PageFooter />
 </div>
@@ -18,6 +22,48 @@
 }
 
 @code {
+    // Every tenant, and the one whose users are shown and signed in to. The selection is kept by
+    // hostname, so it survives the tenant list being reloaded when tenants change.
+    private TenantData[] tenants = new TenantData[0];
+    private TenantData selectedTenant;
+    private string selectedHostname;
+
+    protected override async Task OnInitializedAsync()
+    {
+        SportalServiceInstance.TenantsChanged += OnTenantsChanged;
+        await LoadTenantsAsync();
+    }
+
+    private async Task LoadTenantsAsync()
+    {
+        tenants = await SportalServiceInstance.GetTenantDataAsync();
+        // Keep the current tenant if it still exists; otherwise fall back to the first one.
+        selectedTenant = tenants.FirstOrDefault(t => string.Equals(t.Hostname, selectedHostname, StringComparison.OrdinalIgnoreCase))
+            ?? tenants.FirstOrDefault();
+        selectedHostname = selectedTenant?.Hostname;
+    }
+
+    private void SelectTenant(TenantData tenant)
+    {
+        selectedTenant = tenant;
+        selectedHostname = tenant?.Hostname;
+    }
+
+    // Users finished loading, or a tenant was added or deleted (possibly from another browser).
+    private void OnTenantsChanged()
+    {
+        _ = InvokeAsync(async () =>
+        {
+            await LoadTenantsAsync();
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose()
+    {
+        SportalServiceInstance.TenantsChanged -= OnTenantsChanged;
+    }
+
     private static readonly string[] InterFontFamily = { "Inter", "system-ui", "sans-serif" };
 
     private readonly MudTheme theme = new MudTheme()

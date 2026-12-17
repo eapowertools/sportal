@@ -721,3 +721,19 @@ h6 {
     font-weight: bold;
     color: #D0352C;
 }
+
+/* Tenant selector on the main page (PageHeader.razor), above the Groups banner. */
+.tenant-picker {
+    width: min(420px, 90%);
+    margin: 8px auto 16px auto;
+}
+
+.tenant-picker-empty,
+.tiles-message {
+    text-align: center;
+    color: var(--qlik-gray);
+}
+
+.tiles-message {
+    margin: 24px 0 0 0;
+}
