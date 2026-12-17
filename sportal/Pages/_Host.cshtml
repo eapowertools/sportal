@@ -84,6 +84,59 @@
                 anchorElement.click();
                 anchorElement.remove();
                 URL.revokeObjectURL(url);
+            },
+            // Shows as many of each user's group chips as fit on one line, and folds the rest into the "+N" chip.
+            // Called after every render of the user list, and again whenever a user's row changes width.
+            // Only data-* and title attributes are changed, which Blazor doesn't manage, so its rendering isn't disturbed.
+            FitUserGroups: function () {
+                const fitOne = function (container) {
+                    const chips = Array.from(container.querySelectorAll(".user-group:not(.user-group-more)"));
+                    const more = container.querySelector(".user-group-more");
+                    if (!more) {
+                        return;
+                    }
+                    chips.forEach(function (chip) { chip.removeAttribute("data-overflow"); });
+                    more.removeAttribute("data-overflow");
+                    more.setAttribute("data-count", "+" + chips.length);
+
+                    const width = container.clientWidth;
+                    const start = container.getBoundingClientRect().left;
+                    const moreWidth = more.getBoundingClientRect().width + 4;
+                    const right = function (chip) { return chip.getBoundingClientRect().right - start; };
+
+                    // How many chips fit: all of them if they fit as they are, otherwise as many as leave room for "+N".
+                    let shown = chips.length;
+                    if (chips.length > 0 && right(chips[chips.length - 1]) > width) {
+                        shown = 0;
+                        while (shown < chips.length && right(chips[shown]) <= width - moreWidth) {
+                            shown++;
+                        }
+                        // Always show at least one; a long first name is cut off with "…" instead.
+                        shown = Math.max(shown, 1);
+                    }
+
+                    const hidden = chips.slice(shown);
+                    hidden.forEach(function (chip) { chip.setAttribute("data-overflow", ""); });
+                    if (hidden.length === 0) {
+                        more.setAttribute("data-overflow", "");
+                    } else {
+                        more.setAttribute("data-count", "+" + hidden.length);
+                        more.setAttribute("title", hidden.map(function (chip) { return chip.getAttribute("title"); }).join("\n"));
+                    }
+                };
+
+                const containers = document.querySelectorAll(".user-groups");
+                if (!window.sportalGroupsObserver) {
+                    window.sportalGroupsObserver = new ResizeObserver(function (entries) {
+                        entries.forEach(function (entry) { fitOne(entry.target); });
+                    });
+                }
+                // Rows come and go as the list is filtered, so watch only the ones on the page now.
+                window.sportalGroupsObserver.disconnect();
+                containers.forEach(function (container) {
+                    window.sportalGroupsObserver.observe(container);
+                    fitOne(container);
+                });
             }
         }</script>
 </body>

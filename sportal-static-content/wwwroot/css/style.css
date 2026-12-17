@@ -1045,6 +1045,19 @@ h6 {
     text-overflow: ellipsis;
 }
 
+/* Set by blazorExtensions.FitUserGroups (_Host.cshtml): chips that don't fit, and the "+N" chip's count. */
+.user-group[data-overflow] {
+    display: none;
+}
+
+.user-group-more:not([data-count]) {
+    display: none;
+}
+
+.user-group-more::after {
+    content: attr(data-count);
+}
+
 .user-group.hit {
     border-color: var(--qlik-green);
     background: var(--qlik-dew);

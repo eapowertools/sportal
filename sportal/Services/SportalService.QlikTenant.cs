@@ -36,6 +36,13 @@ namespace sportal.Services
 			"com.qlik.Everyone"
 		};
 
+		// Users whose subject starts with one of these are Qlik's own service accounts (bots), not people to sign in as,
+		// so they're left out of the users list.
+		private static readonly string[] IGNORED_QLIK_SUBJECT_PREFIXES =
+		{
+			"qlikbot\\"
+		};
+
 		// Creates the web integration and JWT IdP in the Qlik tenant, and stores
 		// WebIntegrationID, Issuer and KeyID on the tenant. If any step fails,
 		// anything already created is removed again before the error is rethrown.
@@ -238,7 +245,7 @@ namespace sportal.Services
 		}
 
 		// Fetches every user in the Qlik tenant (all pages of /api/v1/users), with the names of their assigned groups
-		// (apart from Qlik's built-in ones, see IGNORED_QLIK_GROUPS).
+		// (apart from Qlik's built-in ones, see IGNORED_QLIK_GROUPS). Qlik's bot accounts are skipped (see IGNORED_QLIK_SUBJECT_PREFIXES).
 		// Qlik has no title or biography for a user, so those are left empty.
 		private async Task<User[]> FetchQlikUsersAsync(TenantData tenant)
 		{
@@ -246,6 +253,12 @@ namespace sportal.Services
 			List<User> users = new List<User>();
 			foreach (JObject qlikUser in qlikUsers)
 			{
+				string subject = qlikUser["subject"]?.ToString() ?? "";
+				if (IGNORED_QLIK_SUBJECT_PREFIXES.Any(prefix => subject.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+				{
+					continue;
+				}
+
 				List<string> groups = new List<string>();
 				if (qlikUser["assignedGroups"] is JArray assignedGroups)
 				{
@@ -260,7 +273,7 @@ namespace sportal.Services
 				}
 
 				users.Add(new User(
-					qlikUser["subject"]?.ToString() ?? "",
+					subject,
 					qlikUser["name"]?.ToString() ?? "",
 					qlikUser["email"]?.ToString() ?? "",
 					"",

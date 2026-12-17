@@ -126,13 +126,15 @@ else if (Tenant != null)
                             <div class="user-subject" title="@("Subject: " + u.Subject)">@u.Subject</div>
                         </div>
                         <div class="user-groups">
-                            @foreach (string group in groups.Take(VISIBLE_USER_GROUPS))
+                            @* Every group is rendered; blazorExtensions.FitUserGroups hides the ones that don't fit
+                               and shows how many in the "+N" chip, whose text and title it sets. *@
+                            @foreach (string group in groups)
                             {
                                 <span class="user-group @(selectedGroups.Contains(group) ? "hit" : "")" title="@group">@group</span>
                             }
-                            @if (groups.Count > VISIBLE_USER_GROUPS)
+                            @if (groups.Count > 0)
                             {
-                                <span class="user-group" title="@string.Join("\n", groups.Skip(VISIBLE_USER_GROUPS))">+@(groups.Count - VISIBLE_USER_GROUPS)</span>
+                                <span class="user-group user-group-more"></span>
                             }
                         </div>
                         <button class="user-signin" title="@($"Sign in as {u.DisplayName}")" aria-label="@($"Sign in as {u.DisplayName}")" @onclick="@(() => LoginButton(u))">
@@ -148,9 +150,6 @@ else if (Tenant != null)
 @code {
     // The tenant whose users are shown, and that the login buttons sign in to.
     [Parameter] public TenantData Tenant { get; set; }
-
-    // Group chips shown on each user before the rest collapse into "+N".
-    private const int VISIBLE_USER_GROUPS = 2;
 
     // With more groups than this, the filter row starts collapsed to one line.
     private const int COLLAPSED_GROUP_LIMIT = 6;
@@ -239,6 +238,19 @@ else if (Tenant != null)
         {
             focusGroupSearch = false;
             await groupSearchInput.FocusAsync();
+        }
+
+        // Fit each user's group chips to the space their row has, now that the rows are on the page.
+        if (Tenant?.Users?.Length > 0)
+        {
+            try
+            {
+                await JSRuntime.InvokeVoidAsync("blazorExtensions.FitUserGroups");
+            }
+            catch (JSDisconnectedException)
+            {
+                // The browser went away mid-render; nothing to fit.
+            }
         }
     }
 
