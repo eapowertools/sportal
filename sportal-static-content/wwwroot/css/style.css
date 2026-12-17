@@ -704,3 +704,20 @@ h6 {
     background: var(--qlik-light-stone);
     color: var(--qlik-gray);
 }
+
+/* Hostname format error in the "Add a tenant" form. */
+.sp-field input.sp-input-invalid,
+.sp-field input.sp-input-invalid:focus {
+    border-color: #D0352C;
+}
+
+.sp-field input.sp-input-invalid:focus {
+    box-shadow: 0 0 0 3px rgba(208, 53, 44, 0.18);
+}
+
+.sp-form-error {
+    margin: 8px 0 0 0;
+    font-size: 13px;
+    font-weight: bold;
+    color: #D0352C;
+}

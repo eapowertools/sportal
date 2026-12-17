@@ -4,6 +4,7 @@
 @inject IJSRuntime JSRuntime
 @inject SportalService SportalServiceInstance
 @inject ISnackbar Snackbar
+@inject NavigationManager Navigation
 
 <MudDialog @bind-Visible="DialogIsOpen" Options="dialogOptions" Class="sp-mud-dialog" aria-labelledby="sp-dialog-title">
     <DialogContent>
@@ -107,7 +108,7 @@
                 <div class="sp-form">
                     <label class="sp-field">
                         <span>Hostname</span>
-                        <input type="text" placeholder="yourtenant.us.qlikcloud.com" disabled="@(addingTenant != null)" @bind="hostname" @bind:event="oninput" />
+                        <input type="text" placeholder="yourtenant.us.qlikcloud.com" disabled="@(addingTenant != null)" class="@(ShowHostnameError ? "sp-input-invalid" : null)" aria-invalid="@(ShowHostnameError ? "true" : "false")" aria-describedby="sp-hostname-error" @bind="hostname" @bind:event="oninput" @onfocusout="@(() => hostnameTouched = true)" />
                     </label>
                     <label class="sp-field">
                         <span>API key</span>
@@ -126,6 +127,10 @@
                         </button>
                     }
                 </div>
+                @if (ShowHostnameError)
+                {
+                    <p class="sp-form-error" id="sp-hostname-error" role="alert">The hostname must be @SportalService.TENANT_HOSTNAME_FORMAT.</p>
+                }
             </section>
         </div>
 
@@ -164,6 +169,8 @@
     string confirmingDelete;
 
     string hostname;
+    // Set once the hostname field loses focus, so the format error doesn't show while typing.
+    bool hostnameTouched;
     string apiKey;
 
     bool DialogIsOpen;
@@ -208,7 +215,10 @@
         }, severity);
 
     private bool CanAddTenant =>
-        addingTenant == null && !string.IsNullOrWhiteSpace(hostname) && !string.IsNullOrWhiteSpace(apiKey);
+        addingTenant == null && SportalService.IsValidTenantHostname(hostname?.Trim()) && !string.IsNullOrWhiteSpace(apiKey);
+
+    private bool ShowHostnameError =>
+        hostnameTouched && !string.IsNullOrWhiteSpace(hostname) && !SportalService.IsValidTenantHostname(hostname.Trim());
 
     private static string MaskKey(string key)
     {
@@ -222,6 +232,7 @@
         if (!CanAddTenant)
             return;
 
+        hostname = hostname.Trim();
         addingTenant = hostname.ToLower();
 
         // Yield so Blazor renders the pending row and spinner before the (possibly slow) setup starts.
@@ -229,10 +240,13 @@
 
         try
         {
-            TenantData added = await SportalServiceInstance.AddNewTenantAsync(hostname, apiKey);
+            // The address this browser uses to reach Sportal, e.g. http://localhost:8080; the web integration allows it.
+            string sportalOrigin = new Uri(Navigation.BaseUri).GetLeftPart(UriPartial.Authority);
+            TenantData added = await SportalServiceInstance.AddNewTenantAsync(hostname, apiKey, sportalOrigin);
             tenants = await SportalServiceInstance.GetTenantDataAsync();
             Notify("Tenant added", $"Added {added.Hostname}", Severity.Success);
             hostname = string.Empty;
+            hostnameTouched = false;
             apiKey = string.Empty;
         }
         catch (Exception ex)

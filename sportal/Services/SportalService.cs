@@ -6,6 +6,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.IdentityModel.Tokens;
 using sportal.Data;
@@ -13,7 +14,7 @@ using sportal.Data;
 namespace sportal.Services
 {
 	// Sportal's main service: tenants (adding, setup, deleting, saving), their certificates, and JWT login tokens.
-	public class SportalService
+	public partial class SportalService
 	{
 		private Tenants _tenants = null;
 
@@ -153,8 +154,27 @@ namespace sportal.Services
 			return fileStream;
 		}
 
-		internal async Task<TenantData> AddNewTenantAsync(string hostname, string apiKey)
+		// <name>.<region>.qlikcloud.com, e.g. yourtenant.us.qlikcloud.com. The name is one DNS label
+		// (letters, digits and hyphens, not starting or ending with a hyphen); the region is 2 letters or digits.
+		private static readonly Regex _tenantHostnameRegex = new Regex(@"^[a-z0-9]([a-z0-9-]*[a-z0-9])?\.[a-z0-9]{2}\.qlikcloud\.com\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+		internal const string TENANT_HOSTNAME_FORMAT = "<name>.<region>.qlikcloud.com, with a 2-character region (e.g. yourtenant.us.qlikcloud.com)";
+
+		internal static bool IsValidTenantHostname(string hostname)
 		{
+			if (string.IsNullOrEmpty(hostname) || hostname.Length > 253)
+			{
+				return false;
+			}
+			return _tenantHostnameRegex.IsMatch(hostname);
+		}
+
+		internal async Task<TenantData> AddNewTenantAsync(string hostname, string apiKey, string sportalOrigin)
+		{
+			if (!IsValidTenantHostname(hostname))
+			{
+				throw new ArgumentException("The hostname must be " + TENANT_HOSTNAME_FORMAT + ".");
+			}
 			string normalizedHost = hostname.ToLower();
 			if (string.IsNullOrWhiteSpace(apiKey))
 			{
@@ -190,12 +210,9 @@ namespace sportal.Services
 					Certificate = certificate.Export(X509ContentType.Pkcs12)
 				};
 
-				// TODO: long-running backend setup for this tenant goes here (e.g. calls to the
-				// tenant's APIs using newTenant.ApiKey, such as registering newTenant's certificate
-				// and setting newTenant.Issuer / KeyID / WebIntegrationID). Keep it async (await ...),
-				// not blocking, so the UI stays responsive and the spinner keeps animating.
+				// Creates the web integration and JWT IdP in Qlik and fills in WebIntegrationID, Issuer and KeyID.
 				// If this throws, the tenant is not added and can be added again.
-				await Task.Delay(5000);
+				await SetupQlikTenantAsync(newTenant, sportalOrigin);
 
 				lock (_tenantsLock)
 				{
@@ -229,11 +246,9 @@ namespace sportal.Services
 
 			try
 			{
-				// TODO: long-running cleanup for this tenant goes here (e.g. calls to the
-				// tenant's APIs using tenant.ApiKey). Keep it async (await ...), not blocking,
-				// so the UI stays responsive and the spinner keeps animating.
+				// Removes the web integration and JWT IdP from Qlik.
 				// If this throws, the tenant is kept and can be deleted again.
-				await Task.Delay(5000);
+				await DeleteQlikTenantAsync(tenant);
 
 				lock (_tenantsLock)
 				{
