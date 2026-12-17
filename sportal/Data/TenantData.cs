@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Reflection.Metadata;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json.Serialization;
@@ -20,6 +19,10 @@ namespace sportal.Data
 		public string KeyID { get; set; }
 
 		public byte[] Certificate { get; set; }
+
+		// Runtime-only flag: never written to JSON by either serializer in the project.
+		[System.Text.Json.Serialization.JsonIgnore]
+		[Newtonsoft.Json.JsonIgnore]
 
 		public User[] Users { get; set; }
 

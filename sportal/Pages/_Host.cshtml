@@ -45,7 +45,6 @@
         }).observe(document.getElementById("components-reconnect-modal"), { attributes: true, attributeFilter: ["class"] });
     </script>
 
-    <!-- Materialize Initializers-->
     <script>window.blazorExtensions = {
             JWTLogin: function (hostname, webIntegrationID, jwtToken) {
                 return fetch("https://" + hostname + "/login/jwt-session?qlik-web-integration-id=" + webIntegrationID, {
@@ -61,20 +60,6 @@
                 }).then(function () {
                     window.open("https://" + hostname + "/", "_blank");
                 });
-            },
-            CopyToClipboard: function () {
-                var copyText = document.getElementById("publicKey");
-
-                /* Select the text field */
-                copyText.select();
-                copyText.setSelectionRange(0, 99999); /*For mobile devices*/
-
-                /* Copy the text inside the text field */
-                var success = document.execCommand("copy");
-                return success;
-            },
-            Refresh: function () {
-                location.reload();
             },
             DownloadFileFromStream: async function (fileName, contentStreamReference) {
                 const arrayBuffer = await contentStreamReference.arrayBuffer();

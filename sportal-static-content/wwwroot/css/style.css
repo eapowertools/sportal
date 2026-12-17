@@ -39,7 +39,6 @@ body {
     font-family: 'Inter', system-ui, sans-serif;
 }
 
-
 /* Custom Colors */
 
 .mud-typography-h3.app-title {
@@ -62,20 +61,8 @@ body {
     color: var(--qlik-green) !important;
 }
 
-.qlik-pebble {
-    background-color: var(--qlik-pebble) !important;
-}
-
-.qlik-pebble-text {
-    color: var(--qlik-pebble) !important;
-}
-
 .qlik-deep-blue {
     background-color: var(--qlik-deep-blue) !important;
-}
-
-.qlik-deep-blue-text {
-    color: var(--qlik-deep-blue) !important;
 }
 
 .white-text {
@@ -118,15 +105,6 @@ h6 {
     padding: 10px;
     text-align: center;
     border-radius: 25px;
-}
-
-#codeLinkDiv {
-    padding-top: 12px;
-}
-
-#codeLinkText {
-    line-height: 34px;
-    height: 35px;
 }
 
 /* User avatars: sent at original size, scaled here (previously resized server-side). */
@@ -189,10 +167,6 @@ h6 {
 
 .footer-credit {
     margin: 8px 0;
-}
-
-#groupsBox {
-    margin: 5%;
 }
 
 #groupHeader {
@@ -607,17 +581,6 @@ h6 {
 
 .sp-btn-dark:hover {
     background: var(--qlik-midnight);
-}
-
-.sp-btn-outline {
-    background: transparent;
-    color: var(--qlik-deep-blue);
-    border-color: var(--qlik-deep-blue);
-}
-
-.sp-btn-outline:hover {
-    background: var(--qlik-deep-blue);
-    color: #fff;
 }
 
 .sp-dialog-footer {

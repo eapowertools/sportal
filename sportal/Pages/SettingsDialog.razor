@@ -3,7 +3,6 @@
 
 @inject IJSRuntime JSRuntime
 @inject JWTService JWTServiceInstance
-@inject UserService UserServiceInstance
 @inject ISnackbar Snackbar
 
 <MudDialog @bind-Visible="DialogIsOpen" Options="dialogOptions" Class="sp-mud-dialog" aria-labelledby="sp-dialog-title">
@@ -109,7 +108,7 @@
         <footer class="sp-dialog-footer">
             
             <span class="sp-spacer"></span>
-            <button class="sp-btn sp-btn-dark" @onclick="@(e => { dialogIsOpen = false; })">Close</button>
+            <button class="sp-btn sp-btn-dark" @onclick="@(e => { DialogIsOpen = false; })">Close</button>
         </footer>
     </div>
     </DialogContent>
@@ -139,47 +138,17 @@
 
     string hostname;
     string apiKey;
-    string jwtIssuer;
-    string jwtKeyID;
 
-    string PUBLIC_KEY;
-    private bool dialogIsOpen;
-    bool DialogIsOpen
-    {
-        get { return dialogIsOpen; }
-        set
-        {
-            if (value == false)
-            {
-                @* hostname = tenantData.Hostname;
-                jwtIssuer = tenantData.Issuer;
-                jwtKeyID = tenantData.KeyID; *@
-            }
-            dialogIsOpen = value;
-        }
-    }
+    bool DialogIsOpen;
 
     protected override async Task OnInitializedAsync()
     {
         tenants = await JWTServiceInstance.GetTenantDataAsync();
-        @* PUBLIC_KEY = await JWTServiceInstance.GetPublicKey(); *@
-        PUBLIC_KEY = "-----BEGIN CERTIFICATE-----" + "testData" + "-----END CERTIFICATE-----";
-
-        @* hostname = tenantData.Hostname;
-        jwtIssuer = tenantData.Issuer;
-        jwtKeyID = tenantData.KeyID; *@
     }
 
     private void OpenDialog()
     {
-        dialogIsOpen = true;
-    } 
-
-    private async void RefreshUsers()
-    {
-        UserServiceInstance.RefreshUsers();
-
-        await JSRuntime.InvokeAsync<string>("blazorExtensions.Refresh");
+        DialogIsOpen = true;
     }
 
     private async Task DownloadCertificate(string tenantHostname)

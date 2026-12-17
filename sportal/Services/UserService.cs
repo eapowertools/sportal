@@ -216,14 +216,6 @@ namespace sportal.Services
 			return Task.FromResult(_chipGroups.ToArray());
 		}
 
-		public void RefreshUsers()
-		{
-			_users.Clear();
-			_chipGroups.Clear();
-
-			GenerateUsers();
-		}
-
 		// Returns the image as a data URI. Sizing is done in CSS (.responsive-img-custom).
 		private string GetImageDataUri(string path)
 		{
