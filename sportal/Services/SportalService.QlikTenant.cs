@@ -309,27 +309,70 @@ namespace sportal.Services
 				throw new InvalidOperationException("'" + tenant.Hostname + "' didn't return the API key's user. Check the hostname.");
 			}
 
-			// Newer tenants list roles in "assignedRoles" ([{ "name": "TenantAdmin", ... }]), older ones in "roles" (["TenantAdmin", ...]).
-			// If neither is present, skip the check and let Qlik decide when the IdP is created.
+			// Roles given to the user directly. Newer tenants list them in "assignedRoles" ([{ "name": "TenantAdmin", ... }]),
+			// older ones in "roles" (["TenantAdmin", ...]); "inferredRoles" (["TenantAdmin", ...]) includes roles from groups.
 			List<string> roles = new List<string>();
-			if (me["assignedRoles"] is JArray assignedRoles)
+			AddRoleNames(roles, me["assignedRoles"]);
+			AddRoleNames(roles, me["roles"]);
+			AddRoleNames(roles, me["inferredRoles"]);
+			if (roles.Contains("TenantAdmin"))
 			{
-				foreach (JToken role in assignedRoles)
+				return;
+			}
+
+			// The user can also be a Tenant Admin through a group, so check the roles of each of the user's groups.
+			// /users/me may list a group's roles with it; if not, look the group up.
+			bool groupRolesUnknown = false;
+			if (me["assignedGroups"] is JArray assignedGroups)
+			{
+				foreach (JToken group in assignedGroups)
 				{
-					roles.Add(role["name"]?.ToString());
+					if (group["assignedRoles"] is JArray)
+					{
+						AddRoleNames(roles, group["assignedRoles"]);
+					}
+					else if (group["id"] != null)
+					{
+						try
+						{
+							JObject fullGroup = await SendQlikRequestAsync(tenant, HttpMethod.Get, "/api/v1/groups/" + Uri.EscapeDataString(group["id"].ToString()));
+							AddRoleNames(roles, fullGroup?["assignedRoles"]);
+						}
+						catch (Exception e) when (e is QlikApiException || e is HttpRequestException || e is TaskCanceledException)
+						{
+							Console.WriteLine("Couldn't read the roles of group '" + group["name"] + "' on '" + tenant.Hostname + "': " + e.Message);
+							groupRolesUnknown = true;
+						}
+					}
+					if (roles.Contains("TenantAdmin"))
+					{
+						return;
+					}
 				}
 			}
-			if (me["roles"] is JArray legacyRoles)
-			{
-				foreach (JToken role in legacyRoles)
-				{
-					roles.Add(role.ToString());
-				}
-			}
-			if (roles.Count > 0 && !roles.Contains("TenantAdmin"))
+
+			// If no roles could be read at all, or a group's roles couldn't be, skip the check and let Qlik decide when the IdP is created.
+			if (roles.Count > 0 && !groupRolesUnknown)
 			{
 				string userName = me["name"]?.ToString() ?? me["id"].ToString();
-				throw new InvalidOperationException("The API key is valid, but its user (" + userName + ") isn't a Tenant Admin on '" + tenant.Hostname + "'. Sportal needs a Tenant Admin's API key to set up the tenant.");
+				throw new InvalidOperationException("The API key is valid, but its user (" + userName + ") isn't a Tenant Admin on '" + tenant.Hostname + "', directly or through a group. Sportal needs a Tenant Admin's API key to set up the tenant.");
+			}
+		}
+
+		// Adds role names from either [{ "name": "TenantAdmin" }, ...] or ["TenantAdmin", ...].
+		private static void AddRoleNames(List<string> roles, JToken roleList)
+		{
+			if (roleList is not JArray array)
+			{
+				return;
+			}
+			foreach (JToken role in array)
+			{
+				string name = role.Type == JTokenType.Object ? role["name"]?.ToString() : role.ToString();
+				if (!string.IsNullOrEmpty(name))
+				{
+					roles.Add(name);
+				}
 			}
 		}
 

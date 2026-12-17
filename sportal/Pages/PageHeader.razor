@@ -46,18 +46,6 @@ else
             }
         </MudSelect>
     </div>
-
-    <div id="groupContainer" class="qlik-deep-blue">
-
-        <MudText Typo="Typo.h6" id="groupHeader" Class="textCenter white-text">Groups</MudText>
-        <div class="parentChipGroup">
-
-            @foreach (string group in ChipGroups)
-            {
-                <span class="groupChip">@group</span>
-            }
-        </div>
-    </div>
 }
 
 @code{
@@ -69,10 +57,6 @@ else
 
     // Opens the settings dialog, from the "Add a tenant" button shown when there are no tenants.
     [Parameter] public EventCallback OnAddTenant { get; set; }
-
-    // Every group used by the selected tenant's users, in the order they're first seen.
-    private IEnumerable<string> ChipGroups =>
-        SelectedTenant?.Users?.SelectMany(u => u.Groups).Distinct() ?? Enumerable.Empty<string>();
 
     private Task OnHostnameChanged(string hostname) =>
         SelectedTenantChanged.InvokeAsync(Tenants.FirstOrDefault(t => t.Hostname == hostname));

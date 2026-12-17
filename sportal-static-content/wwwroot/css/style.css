@@ -45,7 +45,7 @@ body {
     font-weight: bold;
 }
 
-.mud-typography-h6, .display-name {
+.mud-typography-h6 {
     font-weight: bold;
 }
 
@@ -53,20 +53,8 @@ body {
     font-style: italic;
 }
 
-.qlik-green {
-    background-color: var(--qlik-green) !important;
-}
-
 .qlik-green-text {
     color: var(--qlik-green) !important;
-}
-
-.qlik-deep-blue {
-    background-color: var(--qlik-deep-blue) !important;
-}
-
-.white-text {
-    color: white !important;
 }
 
 /* Spacing Formatting */
@@ -99,98 +87,10 @@ h6 {
     text-align: center;
 }
 
-#groupContainer {
-    margin: auto;
-    width: 60%;
-    padding: 10px;
-    text-align: center;
-    border-radius: 25px;
-}
-
-/* User avatars: sent at original size, scaled here (previously resized server-side). */
-.responsive-img-custom {
-    width: 132px;
-    height: 132px;
-    object-fit: cover;
-    border-radius: 50%;
-}
-
 /* Custom Compenents*/
-
-/* User tiles */
-/* MudGrid pulls itself left by the gutter; undo that so tiles get an even 24px inset on both sides. */
-.user-grid {
-    margin: 8px 0 0 0 !important;
-    width: 100% !important;
-    padding-right: 24px;
-    box-sizing: border-box;
-}
-
-.user-card {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    color: white !important;
-    border-radius: 4px !important;
-}
-
-.user-card-content {
-    flex: 1 1 auto;
-    padding: 20px 20px 8px 20px !important;
-}
-
-.user-card .display-name {
-    margin: 0;
-}
-
-.user-card .user-title {
-    margin: 2px 0 12px 0;
-}
-
-.user-card .user-bio {
-    margin: 12px 0;
-}
-
-.user-card-actions {
-    justify-content: flex-end;
-    padding: 8px 12px 12px 12px !important;
-}
-
-.login-button {
-    color: white !important;
-    background-color: var(--qlik-deep-blue) !important;
-}
-
-.login-button:hover {
-    background-color: var(--qlik-midnight) !important;
-}
 
 .footer-credit {
     margin: 8px 0;
-}
-
-#groupHeader {
-    padding-top: 0px !important;
-    padding-bottom: 0px !important;
-    margin-top: 0px !important;
-    margin-bottom: 3px !important;
-}
-
-.parentChipGroup {
-    white-space: normal;
-}
-
-.groupChip {
-    font-size: 10px;
-    margin: 3px 5px 3px 5px;
-    background-color: var(--qlik-pebble);
-    border-radius: 25px;
-    padding: 4px 13px 4px 13px;
-    white-space: nowrap;
-    display: inline-block;
-    color: var(--qlik-gray);
-    font-family: 'Inter', system-ui, sans-serif;
-    font-size: 13px;
 }
 
 /* Settings dialog (Qlik-inspired) */
@@ -722,13 +622,14 @@ h6 {
     color: #D0352C;
 }
 
-/* Tenant selector on the main page (PageHeader.razor), above the Groups banner. */
+/* Tenant selector on the main page (PageHeader.razor), above the users. */
 .tenant-picker {
     width: min(420px, 90%);
     margin: 8px auto 16px auto;
 }
 
 .tiles-message {
+    margin: 24px 0 0 0;
     text-align: center;
     color: var(--qlik-gray);
 }
@@ -827,9 +728,6 @@ h6 {
     font-size: 18px;
 }
 
-.tiles-message {
-    margin: 24px 0 0 0;
-}
 
 .setup-steps code {
     overflow-wrap: anywhere;
@@ -839,4 +737,352 @@ h6 {
     .setup-card {
         padding: 24px 18px;
     }
+}
+
+/* Users on the main page (UserTiles.razor): search, group filters, and a list or grid of users. */
+.users-panel {
+    margin: 8px 16px 24px 16px;
+    font-family: 'Inter', system-ui, sans-serif;
+    color: var(--qlik-gray);
+}
+
+.users-panel button {
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.users-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px 0;
+}
+
+.users-search {
+    position: relative;
+    display: flex;
+    flex: 1 1 240px;
+}
+
+.users-search input {
+    flex: 1;
+    height: 40px;
+    padding: 0 16px 0 40px;
+    border: 1px solid var(--qlik-pebble);
+    border-radius: 999px;
+    background: #fff;
+    font: inherit;
+    font-size: 14px;
+    color: var(--qlik-charcoal);
+    outline: none;
+}
+
+.users-search input:focus {
+    border-color: var(--qlik-green);
+    box-shadow: 0 0 0 3px var(--qlik-dew);
+}
+
+.users-search-icon {
+    position: absolute;
+    left: 13px;
+    top: 10px;
+    width: 20px !important;
+    height: 20px !important;
+    color: var(--qlik-gray);
+    pointer-events: none;
+}
+
+.users-view-toggle {
+    display: flex;
+    padding: 2px;
+    border: 1px solid var(--qlik-pebble);
+    border-radius: 999px;
+    background: #fff;
+}
+
+.users-view-toggle button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 34px;
+    padding: 0 14px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    font-size: 13px;
+    color: var(--qlik-gray);
+}
+
+.users-view-toggle button .mud-icon-root {
+    width: 18px;
+    height: 18px;
+}
+
+.users-view-toggle button.on {
+    background: var(--qlik-deep-blue);
+    color: #fff;
+}
+
+.users-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--qlik-deep-blue);
+}
+
+.groups-box {
+    margin: 0 0 12px 0;
+    padding: 10px 14px 12px 14px;
+    border: 1px solid var(--qlik-pebble);
+    border-radius: 12px;
+    background: #fff;
+}
+
+.groups-box-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 8px 0;
+}
+
+.groups-box-links {
+    display: flex;
+    gap: 16px;
+}
+
+.sp-link {
+    padding: 0;
+    border: none;
+    background: transparent;
+    font-size: 13px;
+    color: var(--qlik-green);
+}
+
+.sp-link:hover {
+    color: var(--qlik-forest-green);
+    text-decoration: underline;
+}
+
+.group-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    overflow: hidden;
+}
+
+/* One row of chips; "Show all groups" removes the limit. */
+.group-filters.collapsed {
+    max-height: 28px;
+}
+
+.group-filter {
+    max-width: 260px;
+    height: 28px;
+    padding: 0 12px;
+    overflow: hidden;
+    border: 1px solid var(--qlik-pebble);
+    border-radius: 999px;
+    background: var(--qlik-light-stone);
+    font-size: 13px;
+    color: var(--qlik-charcoal);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.group-filter:hover {
+    border-color: var(--qlik-green);
+}
+
+.group-filter.on {
+    border-color: var(--qlik-green);
+    background: var(--qlik-green);
+    color: #fff;
+}
+
+.users-count-row {
+    display: flex;
+    justify-content: space-between;
+    margin: 0 4px 6px 4px;
+    font-size: 13px;
+}
+
+.users-list {
+    overflow: hidden;
+    border: 1px solid var(--qlik-pebble);
+    border-radius: 12px;
+    background: #fff;
+}
+
+.users-empty {
+    margin: 0;
+    padding: 16px;
+    font-size: 14px;
+}
+
+.user-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 16px;
+}
+
+.user-row + .user-row {
+    border-top: 1px solid var(--qlik-light-stone);
+}
+
+.user-row:hover {
+    background: var(--qlik-light-stone);
+}
+
+.user-row .user-identity {
+    flex: 0 0 240px;
+}
+
+.user-row .user-groups {
+    flex: 1;
+}
+
+.users-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 12px;
+}
+
+.user-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px 12px;
+    padding: 14px;
+    border: 1px solid var(--qlik-pebble);
+    border-radius: 12px;
+    background: #fff;
+}
+
+.user-card:hover {
+    border-color: var(--qlik-green);
+}
+
+.user-card .user-groups {
+    grid-column: 1 / -1;
+    grid-row: 2;
+}
+
+.user-avatar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--qlik-dew);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--qlik-forest-green);
+}
+
+.user-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.user-identity {
+    min-width: 0;
+}
+
+.user-name, .user-email {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.user-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--qlik-deep-blue);
+}
+
+.user-email {
+    font-size: 13px;
+}
+
+.user-groups {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.user-group {
+    display: inline-block;
+    max-width: 170px;
+    margin: 0 4px 0 0;
+    padding: 2px 9px;
+    overflow: hidden;
+    border: 1px solid var(--qlik-pebble);
+    border-radius: 999px;
+    background: var(--qlik-light-stone);
+    font-size: 12px;
+    vertical-align: middle;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.user-group.hit {
+    border-color: var(--qlik-green);
+    background: var(--qlik-dew);
+    color: var(--qlik-forest-green);
+}
+
+.user-signin {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--qlik-green);
+    color: #fff;
+}
+
+.user-signin:hover {
+    background: var(--qlik-forest-green);
+}
+
+.user-signin:focus-visible, .group-filter:focus-visible, .users-view-toggle button:focus-visible, .sp-link:focus-visible {
+    outline: 2px solid var(--qlik-deep-blue);
+    outline-offset: 2px;
+}
+
+/* Narrow screens: a user's groups drop below their name. */
+@media (max-width: 640px) {
+    .user-row {
+        flex-wrap: wrap;
+    }
+
+    .user-row .user-identity {
+        flex: 1 1 0;
+    }
+
+    .user-row .user-groups {
+        flex: 1 0 100%;
+        order: 3;
+        padding-left: 52px;
+    }
+
+    .user-group {
+        max-width: 42%;
+    }
+}
+
+.groups-selected {
+    margin-left: 8px;
+    font-size: 12px;
+    color: var(--qlik-forest-green);
 }

@@ -18,46 +18,196 @@ else if (Tenant != null && Tenant.Users.Length == 0)
 {
     <MudText Typo="Typo.body1" Class="tiles-message">@Tenant.Hostname has no users.</MudText>
 }
+else if (Tenant != null)
+{
+    <section class="users-panel" aria-label="Users">
+        <div class="users-toolbar">
+            <div class="users-search">
+                <MudIcon Icon="@Icons.Material.Filled.Search" Class="users-search-icon" aria-hidden="true" />
+                <input type="search" placeholder="Search name or email" aria-label="Search users by name or email"
+                       @bind="searchText" @bind:event="oninput" />
+            </div>
+            <div class="users-view-toggle" role="group" aria-label="Layout">
+                <button class="@(gridView ? "" : "on")" aria-pressed="@(!gridView)" @onclick="@(() => gridView = false)">
+                    <MudIcon Icon="@Icons.Material.Filled.ViewList" aria-hidden="true" />List
+                </button>
+                <button class="@(gridView ? "on" : "")" aria-pressed="@gridView" @onclick="@(() => gridView = true)">
+                    <MudIcon Icon="@Icons.Material.Filled.GridView" aria-hidden="true" />Grid
+                </button>
+            </div>
+        </div>
 
-<MudGrid Spacing="6" Class="user-grid">
-    @foreach (User u in Tenant?.Users ?? new User[0])
-    {
-        <MudItem xs="12" sm="6" md="3">
-            <MudCard Class="qlik-green user-card" Elevation="2">
-                <MudCardContent Class="user-card-content">
-                    <MudText Typo="Typo.h6" Class="display-name">@u.DisplayName</MudText>
-                    <MudText Typo="Typo.subtitle2" Class="user-title">@u.Title</MudText>
-                    <img src="@(string.IsNullOrEmpty(u.Image) ? DEFAULT_AVATAR : u.Image)" alt="" class="circle responsive-img-custom valign">
-                    <MudText Typo="Typo.body2" Class="user-bio">@u.Biography</MudText>
-
-                    <div class="parentChipGroup">
-                        @foreach (string group in u.Groups)
+        @if (allGroups.Count > 0)
+        {
+            <div class="groups-box">
+                <div class="groups-box-header">
+                    <span>
+                        <span class="users-label">Groups</span>
+                        @if (selectedGroups.Count > 0)
                         {
-                            <span class="groupChip">@group</span>
+                            <span class="groups-selected">@selectedGroups.Count selected</span>
                         }
+                    </span>
+                    <span class="groups-box-links">
+                        @if (selectedGroups.Count > 0)
+                        {
+                            <button class="sp-link" @onclick="@(() => selectedGroups.Clear())">Clear</button>
+                        }
+                        @if (allGroups.Count > COLLAPSED_GROUP_LIMIT)
+                        {
+                            <button class="sp-link" aria-expanded="@showAllGroups" @onclick="@(() => showAllGroups = !showAllGroups)">
+                                @(showAllGroups ? "Show fewer groups" : "Show all " + allGroups.Count + " groups")
+                            </button>
+                        }
+                    </span>
+                </div>
+                <div class="group-filters @(showAllGroups ? "" : "collapsed")">
+                    @foreach (string group in allGroups)
+                    {
+                        bool on = selectedGroups.Contains(group);
+                        <button class="group-filter @(on ? "on" : "")" title="@group" aria-pressed="@on" @onclick="@(() => ToggleGroup(group))">@group</button>
+                    }
+                </div>
+            </div>
+        }
+
+        <div class="users-count-row">
+            <span class="users-label">Users</span>
+            <span>@ShownUsers.Count of @Tenant.Users.Length</span>
+        </div>
+
+        @if (ShownUsers.Count == 0)
+        {
+            <div class="users-list">
+                <p class="users-empty">No users match. Clear the search or the group filters.</p>
+            </div>
+        }
+        else
+        {
+            <div class="@(gridView ? "users-grid" : "users-list")">
+                @foreach (User u in ShownUsers)
+                {
+                    List<string> groups = SelectedFirst(u.Groups ?? new string[0]).ToList();
+                    <div class="@(gridView ? "user-card" : "user-row")">
+                        <div class="user-avatar" aria-hidden="true">
+                            @if (string.IsNullOrEmpty(u.Image))
+                            {
+                                @Initials(u)
+                            }
+                            else
+                            {
+                                <img src="@u.Image" alt="" />
+                            }
+                        </div>
+                        <div class="user-identity">
+                            <div class="user-name" title="@u.DisplayName">@u.DisplayName</div>
+                            <div class="user-email" title="@u.Email">@u.Email</div>
+                        </div>
+                        <div class="user-groups">
+                            @foreach (string group in groups.Take(VISIBLE_USER_GROUPS))
+                            {
+                                <span class="user-group @(selectedGroups.Contains(group) ? "hit" : "")" title="@group">@group</span>
+                            }
+                            @if (groups.Count > VISIBLE_USER_GROUPS)
+                            {
+                                <span class="user-group" title="@string.Join("\n", groups.Skip(VISIBLE_USER_GROUPS))">+@(groups.Count - VISIBLE_USER_GROUPS)</span>
+                            }
+                        </div>
+                        <button class="user-signin" title="@($"Sign in as {u.DisplayName}")" aria-label="@($"Sign in as {u.DisplayName}")" @onclick="@(() => LoginButton(u))">
+                            <MudIcon Icon="@Icons.Material.Filled.ArrowForward" aria-hidden="true" />
+                        </button>
                     </div>
-                </MudCardContent>
-                <MudCardActions Class="user-card-actions">
-                    <MudIconButton Class="login-button" Icon="@Icons.Material.Filled.ArrowForward" aria-label="@($"Sign in as {u.DisplayName}")" OnClick="@(e => LoginButton(e, u))" />
-                </MudCardActions>
-            </MudCard>
-        </MudItem>
-    }
-</MudGrid>
+                }
+            </div>
+        }
+    </section>
+}
 
 @code {
     // The tenant whose users are shown, and that the login buttons sign in to.
     [Parameter] public TenantData Tenant { get; set; }
 
-    // Qlik users have no picture, so they get a plain avatar: a gray figure on Pebble.
-    private static readonly string DEFAULT_AVATAR = "data:image/svg+xml," + Uri.EscapeDataString(
-        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 132 132'>" +
-        "<rect width='132' height='132' fill='#E9E9E9'/>" +
-        "<circle cx='66' cy='52' r='24' fill='#54565A'/>" +
-        "<path d='M22 132c0-26 20-44 44-44s44 18 44 44z' fill='#54565A'/>" +
-        "</svg>");
+    // Group chips shown on each user before the rest collapse into "+N".
+    private const int VISIBLE_USER_GROUPS = 2;
 
-    private async Task LoginButton(MouseEventArgs e, User u)
+    // With more groups than this, the filter row starts collapsed to one line.
+    private const int COLLAPSED_GROUP_LIMIT = 6;
+
+    private string searchText = "";
+    private bool gridView;
+    private bool showAllGroups;
+    private readonly HashSet<string> selectedGroups = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    // Every group the tenant's users are in, most used first.
+    private List<string> allGroups = new List<string>();
+
+    private string shownHostname;
+    private User[] shownUsers;
+
+    protected override void OnParametersSet()
+    {
+        // A different tenant, or its users were reloaded: start over with no filters.
+        if (Tenant?.Hostname != shownHostname)
+        {
+            searchText = "";
+            selectedGroups.Clear();
+            showAllGroups = false;
+        }
+        if (Tenant?.Hostname != shownHostname || Tenant?.Users != shownUsers)
+        {
+            shownHostname = Tenant?.Hostname;
+            shownUsers = Tenant?.Users;
+            allGroups = (shownUsers ?? new User[0])
+                .SelectMany(u => u.Groups ?? new string[0])
+                .GroupBy(g => g, StringComparer.OrdinalIgnoreCase)
+                .OrderByDescending(g => g.Count())
+                .ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+                .Select(g => g.Key)
+                .ToList();
+            selectedGroups.RemoveWhere(g => !allGroups.Contains(g, StringComparer.OrdinalIgnoreCase));
+        }
+    }
+
+    // Users matching the search (name or email) and in any of the selected groups.
+    private List<User> ShownUsers
+    {
+        get
+        {
+            string search = searchText?.Trim() ?? "";
+            return (Tenant?.Users ?? new User[0])
+                .Where(u => search.Length == 0
+                    || (u.DisplayName ?? "").Contains(search, StringComparison.OrdinalIgnoreCase)
+                    || (u.Email ?? "").Contains(search, StringComparison.OrdinalIgnoreCase))
+                .Where(u => selectedGroups.Count == 0 || (u.Groups ?? new string[0]).Any(g => selectedGroups.Contains(g)))
+                .ToList();
+        }
+    }
+
+    private void ToggleGroup(string group)
+    {
+        if (!selectedGroups.Remove(group))
+        {
+            selectedGroups.Add(group);
+        }
+    }
+
+    // Selected groups first, so a user's matching groups aren't hidden behind "+N".
+    private IEnumerable<string> SelectedFirst(IEnumerable<string> groups) =>
+        groups.OrderByDescending(g => selectedGroups.Contains(g));
+
+    private static string Initials(User u)
+    {
+        string name = string.IsNullOrWhiteSpace(u.DisplayName) ? u.Email ?? "" : u.DisplayName;
+        string[] parts = name.Split(new[] { ' ', '.', '@', '_', '-' }, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0)
+        {
+            return "?";
+        }
+        string initials = parts.Length == 1 ? parts[0].Substring(0, 1) : parts[0].Substring(0, 1) + parts[parts.Length - 1].Substring(0, 1);
+        return initials.ToUpperInvariant();
+    }
+
+    private async Task LoginButton(User u)
     {
         if (Tenant == null)
         {
