@@ -877,15 +877,23 @@ h6 {
 }
 
 .group-filter {
-    max-width: 260px;
+    display: inline-flex;
+    align-items: center;
+    max-width: 340px;
     height: 28px;
-    padding: 0 12px;
-    overflow: hidden;
+    padding: 0 14px;
     border: 1px solid var(--qlik-pebble);
     border-radius: 999px;
     background: var(--qlik-light-stone);
     font-size: 13px;
     color: var(--qlik-charcoal);
+}
+
+/* Buttons centre their text and don't cut it off with "…", so a long name would run past
+   both rounded ends. The inner span does the cut-off, inside the chip's padding. */
+.group-filter-text {
+    min-width: 0;
+    overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
 }
@@ -994,7 +1002,7 @@ h6 {
     min-width: 0;
 }
 
-.user-name, .user-email {
+.user-name, .user-email, .user-subject {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -1008,6 +1016,12 @@ h6 {
 
 .user-email {
     font-size: 13px;
+}
+
+.user-subject {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    color: var(--qlik-gray);
 }
 
 .user-groups {
@@ -1085,4 +1099,106 @@ h6 {
     margin-left: 8px;
     font-size: 12px;
     color: var(--qlik-forest-green);
+}
+
+/* Group search in the Groups box: a search button that opens a small box to narrow the group chips. */
+.groups-box-links {
+    align-items: center;
+}
+
+.group-search-open, .group-search-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--qlik-green);
+}
+
+.group-search-open {
+    width: 28px;
+    height: 28px;
+}
+
+.group-search-open:hover {
+    background: var(--qlik-dew);
+    color: var(--qlik-forest-green);
+}
+
+.group-search-open .mud-icon-root {
+    width: 20px;
+    height: 20px;
+}
+
+.group-search {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.group-search input {
+    width: 220px;
+    height: 30px;
+    padding: 0 30px 0 32px;
+    border: 1px solid var(--qlik-green);
+    border-radius: 999px;
+    background: #fff;
+    font: inherit;
+    font-size: 13px;
+    color: var(--qlik-charcoal);
+    outline: none;
+    box-shadow: 0 0 0 3px var(--qlik-dew);
+}
+
+/* The browser's own clear button would sit on top of the close button. */
+.group-search input::-webkit-search-cancel-button {
+    display: none;
+}
+
+.group-search-icon {
+    position: absolute;
+    left: 9px;
+    width: 18px !important;
+    height: 18px !important;
+    color: var(--qlik-gray);
+    pointer-events: none;
+}
+
+.group-search-close {
+    position: absolute;
+    right: 5px;
+    width: 22px;
+    height: 22px;
+    color: var(--qlik-gray);
+}
+
+.group-search-close:hover {
+    background: var(--qlik-light-stone);
+}
+
+.group-search-close .mud-icon-root {
+    width: 16px;
+    height: 16px;
+}
+
+.group-search-open:focus-visible, .group-search-close:focus-visible {
+    outline: 2px solid var(--qlik-deep-blue);
+    outline-offset: 2px;
+}
+
+.groups-none {
+    font-size: 13px;
+    line-height: 28px;
+}
+
+@media (max-width: 640px) {
+    .groups-box-header {
+        flex-wrap: wrap;
+    }
+
+    .group-search input {
+        width: 170px;
+    }
 }
