@@ -37,11 +37,36 @@ namespace sportal.Services
 				Stream openFileStream = File.OpenRead(Path.Combine(SportalFolder.WorkingDirectory, "tenants.tdf"));
 				_tenants = (Tenants)JsonSerializer.Deserialize(openFileStream, typeof(Tenants));
 				openFileStream.Close();
+
+				// Users aren't saved in tenants.tdf, so fetch them again from Qlik. This runs in the
+				// background so a slow or unreachable tenant doesn't hold up the page.
+				foreach (TenantData tenant in _tenants.AllTenants)
+				{
+					_ = LoadTenantUsersAsync(tenant);
+				}
 			}
 			else
 			{
 				_tenants = new Tenants();
 				SaveTenantData();
+			}
+		}
+
+		// Fetches the tenant's users from Qlik and stores them on the tenant. Never throws: if the fetch
+		// fails, the error is logged, the tenant keeps whatever users it had, and false is returned.
+		private async Task<bool> LoadTenantUsersAsync(TenantData tenant)
+		{
+			try
+			{
+				User[] users = await FetchQlikUsersAsync(tenant);
+				tenant.Users = users;
+				Console.WriteLine("Loaded " + users.Length + " users from '" + tenant.Hostname + "'.");
+				return true;
+			}
+			catch (Exception e)
+			{
+				Console.WriteLine("Failed to load users from '" + tenant.Hostname + "': " + e.Message);
+				return false;
 			}
 		}
 
@@ -213,6 +238,9 @@ namespace sportal.Services
 				// Creates the web integration and JWT IdP in Qlik and fills in WebIntegrationID, Issuer and KeyID.
 				// If this throws, the tenant is not added and can be added again.
 				await SetupQlikTenantAsync(newTenant, sportalOrigin);
+
+				// The tenant is set up, so it's added even if this fails; newTenant.Users is then left null.
+				await LoadTenantUsersAsync(newTenant);
 
 				lock (_tenantsLock)
 				{

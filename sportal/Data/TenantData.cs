@@ -20,10 +20,10 @@ namespace sportal.Data
 
 		public byte[] Certificate { get; set; }
 
-		// Runtime-only flag: never written to JSON by either serializer in the project.
+		// The tenant's users, fetched from Qlik when the tenant is added and each time tenants.tdf is loaded.
+		// Never written to JSON by either serializer in the project. Null until the first fetch succeeds.
 		[System.Text.Json.Serialization.JsonIgnore]
 		[Newtonsoft.Json.JsonIgnore]
-
 		public User[] Users { get; set; }
 
 		[NonSerialized]

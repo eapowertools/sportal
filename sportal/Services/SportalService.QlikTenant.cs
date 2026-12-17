@@ -64,6 +64,40 @@ namespace sportal.Services
 			}
 		}
 
+		// Fetches every user in the Qlik tenant (all pages of /api/v1/users), with the names of their assigned groups.
+		// Qlik has no title or biography for a user, so those are left empty.
+		private async Task<User[]> FetchQlikUsersAsync(TenantData tenant)
+		{
+			List<JObject> qlikUsers = await GetAllAsync(tenant, "/api/v1/users?limit=100");
+			List<User> users = new List<User>();
+			foreach (JObject qlikUser in qlikUsers)
+			{
+				List<string> groups = new List<string>();
+				if (qlikUser["assignedGroups"] is JArray assignedGroups)
+				{
+					foreach (JToken group in assignedGroups)
+					{
+						string groupName = group["name"]?.ToString();
+						if (!string.IsNullOrEmpty(groupName))
+						{
+							groups.Add(groupName);
+						}
+					}
+				}
+
+				users.Add(new User(
+					qlikUser["subject"]?.ToString() ?? "",
+					qlikUser["name"]?.ToString() ?? "",
+					qlikUser["email"]?.ToString() ?? "",
+					"",
+					"",
+					"",
+					"",
+					groups.ToArray()));
+			}
+			return users.ToArray();
+		}
+
 		// Checks the API key against the tenant before anything is created: the key must be accepted,
 		// and its user must be a TenantAdmin, because creating the JWT identity provider requires it.
 		private async Task ValidateApiKeyAsync(TenantData tenant)

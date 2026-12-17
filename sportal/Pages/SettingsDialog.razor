@@ -244,7 +244,14 @@
             string sportalOrigin = new Uri(Navigation.BaseUri).GetLeftPart(UriPartial.Authority);
             TenantData added = await SportalServiceInstance.AddNewTenantAsync(hostname, apiKey, sportalOrigin);
             tenants = await SportalServiceInstance.GetTenantDataAsync();
-            Notify("Tenant added", $"Added {added.Hostname}", Severity.Success);
+            if (added.Users != null)
+            {
+                Notify("Tenant added", $"Added {added.Hostname} with {added.Users.Length} {(added.Users.Length == 1 ? "user" : "users")}", Severity.Success);
+            }
+            else
+            {
+                Notify("Tenant added", $"Added {added.Hostname}, but couldn't load its users. Sportal will try again the next time it starts.", Severity.Warning);
+            }
             hostname = string.Empty;
             hostnameTouched = false;
             apiKey = string.Empty;
