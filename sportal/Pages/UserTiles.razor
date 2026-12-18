@@ -200,7 +200,13 @@ else if (Tenant != null)
     // Subjects of users being deleted; their rows show a spinner.
     private readonly HashSet<string> deletingUsers = new HashSet<string>();
 
-    private void OpenAddUser() => addUserDialog?.Open();
+    private async Task OpenAddUser()
+    {
+        if (addUserDialog != null)
+        {
+            await addUserDialog.Open();
+        }
+    }
 
     // The group search in the Groups box: narrows the group chips, not the users.
     private bool groupSearchOpen;

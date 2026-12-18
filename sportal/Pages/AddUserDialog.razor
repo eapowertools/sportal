@@ -1,9 +1,11 @@
 @using sportal.Data
 @using sportal.Services
 @inject SportalService SportalServiceInstance
+@inject UserService UserServiceInstance
 @inject ISnackbar Snackbar
 
-@* Adds a user to the tenant. Sportal signs them in once from the server, which is how Qlik creates the user with their groups. *@
+@* Adds a user to the tenant: one of the built-in personas, or someone else typed in. Sportal signs them in once from the server,
+   which is how Qlik creates the user with their groups. *@
 <MudDialog @bind-Visible="dialogIsOpen" Options="dialogOptions" Class="sp-mud-dialog sp-mud-dialog-narrow" aria-labelledby="add-user-title">
     <DialogContent>
         <div class="sp-dialog">
@@ -11,9 +13,57 @@
                 <span class="sp-eyebrow">Add a user</span>
                 <h2 class="sp-dialog-title" id="add-user-title">New user</h2>
                 <p class="sp-dialog-subtitle">to @Tenant?.Hostname</p>
+                <div class="add-user-tabs" role="tablist" aria-label="Who to add">
+                    <button role="tab" id="add-user-tab-personas" class="add-user-tab @(showPersonas ? "active" : "")" aria-selected="@(showPersonas ? "true" : "false")"
+                            aria-controls="add-user-panel" disabled="@Busy" @onclick="@(() => ShowTab(true))">Personas</button>
+                    <button role="tab" id="add-user-tab-other" class="add-user-tab @(showPersonas ? "" : "active")" aria-selected="@(showPersonas ? "false" : "true")"
+                            aria-controls="add-user-panel" disabled="@Busy" @onclick="@(() => ShowTab(false))">Someone else</button>
+                </div>
             </header>
 
-            <div class="sp-dialog-body add-user-body">
+            @if (showPersonas)
+            {
+                <div class="sp-dialog-body add-user-personas" id="add-user-panel" role="tabpanel" aria-labelledby="add-user-tab-personas">
+                    @foreach (User persona in personas)
+                    {
+                        bool isAdded = IsOnTenant(persona);
+                        bool isAdding = addingSubject != null && string.Equals(addingSubject, persona.Subject, StringComparison.OrdinalIgnoreCase);
+                        <div class="add-user-persona @(isAdded ? "added" : "")">
+                            <div class="user-avatar" aria-hidden="true">
+                                @if (string.IsNullOrEmpty(persona.Image))
+                                {
+                                    @Initials(persona.DisplayName)
+                                }
+                                else
+                                {
+                                    <img src="@persona.Image" alt="" />
+                                }
+                            </div>
+                            <div class="add-user-persona-text">
+                                <div class="add-user-persona-name">@persona.DisplayName</div>
+                                <div class="add-user-persona-detail" title="@PersonaDetail(persona)">@PersonaDetail(persona)</div>
+                            </div>
+                            @if (isAdded)
+                            {
+                                <span class="add-user-persona-added"><MudIcon Icon="@Icons.Material.Filled.Check" aria-hidden="true" />Added</span>
+                            }
+                            else if (isAdding)
+                            {
+                                <span class="add-user-persona-adding" role="status"><span class="sp-spinner"></span>Adding…</span>
+                            }
+                            else
+                            {
+                                <button class="add-user-persona-add" aria-label="@($"Add {persona.DisplayName}")" disabled="@Busy" @onclick="@(() => AddPersonas(new[] { persona }))">
+                                    <MudIcon Icon="@Icons.Material.Filled.PersonAdd" aria-hidden="true" />Add
+                                </button>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+            <div class="sp-dialog-body add-user-body" id="add-user-panel" role="tabpanel" aria-labelledby="add-user-tab-other">
                 <label class="sp-field">
                     <span>Name</span>
                     <input type="text" placeholder="Jesse Paris" autocomplete="off" disabled="@adding" @ref="nameInput" @bind="Name" @bind:event="oninput" />
@@ -64,6 +114,7 @@
                     }
                 </div>
             </div>
+            }
 
             <footer class="sp-dialog-footer">
                 @* In the footer, not the body, so it's never scrolled out of sight. *@
@@ -71,11 +122,27 @@
                 {
                     <p class="sp-form-error add-user-error" role="alert">@error</p>
                 }
+                else if (showPersonas)
+                {
+                    <span class="add-user-note">@(RemainingPersonas.Count == 0 ? "All the personas are on this tenant." : "Each persona is added with their picture and groups.")</span>
+                }
                 else
                 {
                     <span class="add-user-note">Sportal signs the user in once so Qlik creates them with these groups.</span>
                 }
                 <span class="sp-spacer"></span>
+                @if (showPersonas)
+                {
+                    @if (RemainingPersonas.Count > 1)
+                    {
+                        <button class="sp-btn sp-btn-ghost-lg" disabled="@Busy" @onclick="@(() => AddPersonas(RemainingPersonas))">
+                            Add all @RemainingPersonas.Count
+                        </button>
+                    }
+                    <button class="sp-btn sp-btn-primary" disabled="@Busy" @onclick="Close">Done</button>
+                }
+                else
+                {
                 <button class="sp-btn sp-btn-ghost-lg" disabled="@adding" @onclick="Close">Cancel</button>
                 @if (adding)
                 {
@@ -88,6 +155,7 @@
                     <button class="sp-btn sp-btn-primary" disabled="@(!CanAdd)" @onclick="AddUser">
                         <MudIcon Icon="@Icons.Material.Filled.PersonAdd" />Add user
                     </button>
+                }
                 }
             </footer>
         </div>
@@ -117,6 +185,10 @@
 
     private bool dialogIsOpen;
     private bool adding;
+    // The built-in personas (see UserService), and the one being added, if any.
+    private User[] personas = new User[0];
+    private string addingSubject;
+    private bool showPersonas = true;
     private string error;
     private bool focusName;
     private ElementReference nameInput;
@@ -209,15 +281,48 @@
 
     private bool SubjectIsBot => SportalService.IsQlikBotSubject(subject);
 
+    // While a user or persona is being added, nothing else can be started.
+    private bool Busy => adding || addingSubject != null;
+
+    // A persona is on the tenant if it has a user with the same subject (case ignored, as Qlik does).
+    private bool IsOnTenant(User persona) =>
+        (Tenant?.Users ?? new User[0]).Any(u => string.Equals(u.Subject, persona.Subject, StringComparison.OrdinalIgnoreCase));
+
+    private List<User> RemainingPersonas => personas.Where(p => !IsOnTenant(p)).ToList();
+
+    private static string PersonaDetail(User persona)
+    {
+        string groupList = string.Join(", ", persona.Groups ?? new string[0]);
+        return string.IsNullOrEmpty(persona.Title) ? groupList
+            : groupList.Length == 0 ? persona.Title
+            : persona.Title + " · " + groupList;
+    }
+
+    private static string Initials(string displayName)
+    {
+        string[] parts = (displayName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length == 0 ? "?" : (parts[0][..1] + (parts.Length > 1 ? parts[^1][..1] : "")).ToUpperInvariant();
+    }
+
+    private void ShowTab(bool personasTab)
+    {
+        showPersonas = personasTab;
+        error = null;
+        focusName = !personasTab;
+    }
+
     private static bool IsEmail(string value)
     {
         int at = value.IndexOf('@');
         return at > 0 && at < value.Length - 1 && value.IndexOf('@', at + 1) < 0 && !value.Contains(' ');
     }
 
-    // Opens the dialog with an empty form.
-    public void Open()
+    // Opens the dialog on the personas, or on an empty form if they're all on the tenant already.
+    public async Task Open()
     {
+        personas = await UserServiceInstance.GetUserListAsync();
+        addingSubject = null;
+        showPersonas = RemainingPersonas.Count > 0;
         name = "";
         email = "";
         subject = "";
@@ -227,13 +332,62 @@
         error = null;
         adding = false;
         dialogIsOpen = true;
-        focusName = true;
+        focusName = !showPersonas;
         StateHasChanged();
     }
 
     private void Close()
     {
         dialogIsOpen = false;
+    }
+
+    // Adds the personas one at a time, keeping the dialog open. Stops at the first one Qlik doesn't take.
+    private async Task AddPersonas(IEnumerable<User> toAdd)
+    {
+        if (Busy || Tenant == null)
+        {
+            return;
+        }
+        error = null;
+        List<User> added = new List<User>();
+        foreach (User persona in toAdd.ToList())
+        {
+            if (IsOnTenant(persona))
+            {
+                continue;
+            }
+            addingSubject = persona.Subject;
+            StateHasChanged();
+            try
+            {
+                added.Add(await SportalServiceInstance.AddUserAsync(Tenant.Hostname, persona.DisplayName, persona.Email, persona.Subject, persona.Groups ?? new string[0]));
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine("Couldn't add persona " + persona.Subject + " to " + Tenant.Hostname + ": " + e.Message);
+                error = "Couldn't add " + persona.DisplayName + ". " + (e is HttpRequestException || e is TaskCanceledException
+                    ? "Sportal couldn't reach " + Tenant.Hostname + ". Check the connection and try again."
+                    : e.Message);
+                break;
+            }
+            finally
+            {
+                addingSubject = null;
+            }
+        }
+        if (added.Count > 0)
+        {
+            Snackbar.Add(builder =>
+            {
+                builder.OpenElement(0, "strong");
+                builder.AddContent(1, added.Count == 1 ? "User added" : added.Count + " users added");
+                builder.CloseElement();
+                builder.OpenElement(2, "div");
+                builder.AddContent(3, (added.Count == 1 ? added[0].DisplayName + " is" : string.Join(", ", added.Select(u => u.DisplayName)) + " are") + " now on " + Tenant.Hostname + ".");
+                builder.CloseElement();
+            }, Severity.Success);
+        }
+        StateHasChanged();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

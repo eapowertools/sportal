@@ -1524,3 +1524,128 @@ h6 {
     grid-row: 3;
     justify-content: flex-end;
 }
+
+/* Add user dialog: the Personas and Someone else tabs. */
+.add-user-tabs {
+    display: flex;
+    gap: 24px;
+    margin-top: 16px;
+    border-bottom: 1px solid var(--qlik-pebble);
+}
+
+.add-user-tab {
+    margin-bottom: -1px;
+    padding: 6px 0 8px 0;
+    border: none;
+    border-bottom: 3px solid transparent;
+    background: none;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: bold;
+    color: var(--qlik-gray);
+    cursor: pointer;
+}
+
+.add-user-tab.active {
+    border-bottom-color: var(--qlik-green);
+    color: var(--qlik-deep-blue);
+}
+
+.add-user-tab:disabled {
+    cursor: default;
+}
+
+.add-user-tab:focus-visible, .add-user-persona-add:focus-visible {
+    outline: 2px solid var(--qlik-deep-blue);
+    outline-offset: 2px;
+}
+
+/* The personas, one per row: picture, name, title and groups, and an Add button. */
+.add-user-personas {
+    padding-top: 4px !important;
+}
+
+.add-user-persona {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--qlik-pebble);
+}
+
+.add-user-persona:last-child {
+    border-bottom: none;
+}
+
+.add-user-persona.added .user-avatar,
+.add-user-persona.added .add-user-persona-text {
+    opacity: 0.55;
+}
+
+.add-user-persona-text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.add-user-persona-name {
+    font-size: 14px;
+    font-weight: bold;
+    color: var(--qlik-deep-blue);
+}
+
+.add-user-persona-detail {
+    overflow: hidden;
+    font-size: 12px;
+    color: var(--qlik-gray);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.add-user-persona-add {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    height: 30px;
+    padding: 0 12px;
+    border: 1.5px solid var(--qlik-green);
+    border-radius: 999px;
+    background: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: bold;
+    color: var(--qlik-forest-green);
+    cursor: pointer;
+}
+
+.add-user-persona-add:hover:not(:disabled) {
+    background: var(--qlik-green);
+    color: #fff;
+}
+
+.add-user-persona-add:disabled {
+    border-color: var(--qlik-pebble);
+    color: var(--qlik-gray);
+    cursor: default;
+}
+
+.add-user-persona-add .mud-icon-root {
+    width: 16px !important;
+    height: 16px !important;
+    font-size: 16px !important;
+}
+
+.add-user-persona-added,
+.add-user-persona-adding {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: bold;
+    color: var(--qlik-gray);
+}
+
+.add-user-persona-added {
+    color: var(--qlik-forest-green);
+}

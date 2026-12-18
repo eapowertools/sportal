@@ -353,7 +353,8 @@ namespace sportal.Services
 				.Distinct(StringComparer.OrdinalIgnoreCase)
 				.ToArray();
 
-			User user = new User(subject, name, email, "", "", "", "", groupNames, null, true);
+			// A built-in persona's picture is only the thumbnail shown while Qlik doesn't list the user yet; it isn't in the token.
+			User user = new User(subject, name, email, "", "", _userService?.GetPictureForSubject(subject) ?? "", "", groupNames, null, true);
 			string jwtToken = GenerateToken(tenant, user);
 
 			// No Origin header and no web integration: those are only needed when a browser makes this call.
