@@ -81,6 +81,9 @@ namespace sportal.Services
 
 		private List<string> _chipGroups;
 
+		// Each persona's own picture (as a data URI), by subject. Personas left with the default picture aren't in here.
+		private readonly Dictionary<string, string> _picturesBySubject = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
 		public UserService()
 		{
 			_users = new List<User>();
@@ -91,18 +94,8 @@ namespace sportal.Services
 
 		public void GenerateUsers()
 		{
-			string userString = "";
-			Console.WriteLine("Looking for 'users.json' file in: " + SportalFolder.WorkingDirectory);
-			if (File.Exists(Path.Combine(SportalFolder.WorkingDirectory, "users.json")))
-			{
-				userString = File.ReadAllText(Path.Combine(SportalFolder.WorkingDirectory, "users.json"));
-
-			}
-			else
-			{
-				userString = DEFAULT_USERS;
-			}
-			JArray userArray = JArray.Parse(userString);
+			// The personas are built in (DEFAULT_USERS).
+			JArray userArray = JArray.Parse(DEFAULT_USERS);
 
 			foreach (JObject userObject in userArray)
 			{
@@ -121,7 +114,7 @@ namespace sportal.Services
 				}
 				else
 				{
-					throw new Exception("Trying to load users.json file. 'name' field missing.");
+					throw new Exception("A built-in persona is missing its 'name' field.");
 				}
 
 				if (userObject.ContainsKey("subject"))
@@ -148,7 +141,7 @@ namespace sportal.Services
 				}
 				else
 				{
-					throw new Exception("Trying to load users.json file. 'title' field missing.");
+					throw new Exception("A built-in persona is missing its 'title' field.");
 				}
 
 				if (userObject.ContainsKey("biography"))
@@ -189,7 +182,7 @@ namespace sportal.Services
 				}
 				else
 				{
-					throw new Exception("Trying to load users.json file. 'groups' field missing.");
+					throw new Exception("A built-in persona is missing its 'groups' field.");
 				}
 
 				List<string> groupList = new List<string>();
@@ -202,6 +195,10 @@ namespace sportal.Services
 					}
 				}
 
+				if (!useDefaultImage && !string.IsNullOrEmpty(image))
+				{
+					_picturesBySubject[sub] = image;
+				}
 				_users.Add(new User(sub, name, email, title, bio, image, imageURL, groupList.ToArray()));
 			}
 		}
@@ -209,6 +206,16 @@ namespace sportal.Services
 		public Task<User[]> GetUserListAsync()
 		{
 			return Task.FromResult(_users.ToArray());
+		}
+
+		// The picture of the persona with this subject (case ignored), or null if there's none or it only has the default picture.
+		public string GetPictureForSubject(string subject)
+		{
+			if (string.IsNullOrEmpty(subject))
+			{
+				return null;
+			}
+			return _picturesBySubject.TryGetValue(subject, out string picture) ? picture : null;
 		}
 
 		public Task<string[]> GetChipGroupsAsync()

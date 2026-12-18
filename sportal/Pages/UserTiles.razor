@@ -16,7 +16,12 @@
 }
 else if (Tenant != null && Tenant.Users.Length == 0)
 {
-    <MudText Typo="Typo.body1" Class="tiles-message">@Tenant.Hostname has no users.</MudText>
+    <MudText Typo="Typo.body1" Class="tiles-message">@Tenant.Hostname has no users yet.</MudText>
+    <div class="tiles-message-action">
+        <button class="users-add" @onclick="OpenAddUser">
+            <MudIcon Icon="@Icons.Material.Filled.PersonAdd" aria-hidden="true" />Add user
+        </button>
+    </div>
 }
 else if (Tenant != null)
 {
@@ -35,6 +40,9 @@ else if (Tenant != null)
                     <MudIcon Icon="@Icons.Material.Filled.GridView" aria-hidden="true" />Grid
                 </button>
             </div>
+            <button class="users-add" title="@($"Add a user to {Tenant.Hostname}")" aria-label="Add user" @onclick="OpenAddUser">
+                <MudIcon Icon="@Icons.Material.Filled.PersonAdd" aria-hidden="true" /><span class="users-add-text">Add user</span>
+            </button>
         </div>
 
         @if (allGroups.Count > 0)
@@ -137,15 +145,43 @@ else if (Tenant != null)
                                 <span class="user-group user-group-more"></span>
                             }
                         </div>
-                        <button class="user-signin" title="@($"Sign in as {u.DisplayName}")" aria-label="@($"Sign in as {u.DisplayName}")" @onclick="@(() => LoginButton(u))">
-                            <MudIcon Icon="@Icons.Material.Filled.ArrowForward" aria-hidden="true" />
-                        </button>
+                        <div class="user-actions @(confirmingDelete == u.Subject ? "confirming" : "")">
+                            @if (deletingUsers.Contains(u.Subject))
+                            {
+                                <span class="user-delete user-delete-busy" role="status" title="Deleting…">
+                                    <span class="sp-spinner"></span>
+                                    <span class="sp-visually-hidden">Deleting @u.DisplayName</span>
+                                </span>
+                            }
+                            else if (confirmingDelete == u.Subject)
+                            {
+                                <span class="user-delete-confirm" role="group" aria-label="@($"Confirm delete of {u.DisplayName}")">
+                                    <span class="user-delete-confirm-text">Delete from Qlik?</span>
+                                    <button class="sp-btn-sm sp-btn-ghost" @onclick="@(() => confirmingDelete = null)">Cancel</button>
+                                    <button class="sp-btn-sm sp-btn-danger" @onclick="@(() => DeleteUser(u))">Delete</button>
+                                </span>
+                            }
+                            else if (u.IsSportalCreated)
+                            {
+                                <button class="user-delete" title="@($"Delete {u.DisplayName}")" aria-label="@($"Delete {u.DisplayName}")" @onclick="@(() => confirmingDelete = u.Subject)">
+                                    <MudIcon Icon="@Icons.Material.Outlined.Delete" aria-hidden="true" />
+                                </button>
+                            }
+                            @if (confirmingDelete != u.Subject)
+                            {
+                                <button class="user-signin" title="@($"Sign in as {u.DisplayName}")" aria-label="@($"Sign in as {u.DisplayName}")" disabled="@deletingUsers.Contains(u.Subject)" @onclick="@(() => LoginButton(u))">
+                                    <MudIcon Icon="@Icons.Material.Filled.ArrowForward" aria-hidden="true" />
+                                </button>
+                            }
+                        </div>
                     </div>
                 }
             </div>
         }
     </section>
 }
+
+<AddUserDialog @ref="addUserDialog" Tenant="@Tenant" KnownGroups="@allGroups" />
 
 @code {
     // The tenant whose users are shown, and that the login buttons sign in to.
@@ -155,6 +191,16 @@ else if (Tenant != null)
     private const int COLLAPSED_GROUP_LIMIT = 6;
 
     private string searchText = "";
+
+    private AddUserDialog addUserDialog;
+
+    // Subject of the user whose row is asking "Delete from Qlik?", if any.
+    private string confirmingDelete;
+
+    // Subjects of users being deleted; their rows show a spinner.
+    private readonly HashSet<string> deletingUsers = new HashSet<string>();
+
+    private void OpenAddUser() => addUserDialog?.Open();
 
     // The group search in the Groups box: narrows the group chips, not the users.
     private bool groupSearchOpen;
@@ -181,6 +227,7 @@ else if (Tenant != null)
             groupSearchText = "";
             selectedGroups.Clear();
             showAllGroups = false;
+            confirmingDelete = null;
         }
         if (Tenant?.Hostname != shownHostname || Tenant?.Users != shownUsers)
         {
@@ -325,6 +372,34 @@ else if (Tenant != null)
         {
             Console.WriteLine("Login failed for " + u.DisplayName + " on " + tenantHostname + ": " + ex.Message);
             Notify("Couldn't sign in as " + u.DisplayName, ex.Message, Severity.Error);
+        }
+    }
+
+    private async Task DeleteUser(User u)
+    {
+        if (Tenant == null)
+        {
+            return;
+        }
+        string tenantHostname = Tenant.Hostname;
+        confirmingDelete = null;
+        deletingUsers.Add(u.Subject);
+        try
+        {
+            await SportalServiceInstance.DeleteUserAsync(tenantHostname, u.Subject);
+            Notify("User deleted", $"{u.DisplayName} was deleted from {tenantHostname}.", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Couldn't delete " + u.Subject + " from " + tenantHostname + ": " + ex.Message);
+            string message = ex is HttpRequestException || ex is TaskCanceledException
+                ? "Sportal couldn't reach " + tenantHostname + ". Check the connection and try again."
+                : ex.Message;
+            Notify("Couldn't delete " + u.DisplayName, message, Severity.Error, stayOpen: true);
+        }
+        finally
+        {
+            deletingUsers.Remove(u.Subject);
         }
     }
 

@@ -944,7 +944,7 @@ h6 {
 }
 
 .user-row .user-identity {
-    flex: 0 0 240px;
+    flex: 0 0 325px;
 }
 
 .user-row .user-groups {
@@ -1214,4 +1214,313 @@ h6 {
     .group-search input {
         width: 170px;
     }
+}
+
+/* "Add user" button, at the end of the users toolbar (and under the "has no users" message). */
+.users-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 18px;
+    border: none;
+    border-radius: 999px;
+    background: var(--qlik-green);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+    cursor: pointer;
+    transition: background-color 0.15s;
+}
+
+.users-add:hover {
+    background: var(--qlik-forest-green);
+}
+
+.users-add:focus-visible {
+    outline: 2px solid var(--qlik-deep-blue);
+    outline-offset: 2px;
+}
+
+.users-add .mud-icon-root {
+    width: 18px;
+    height: 18px;
+}
+
+.tiles-message-action {
+    display: flex;
+    justify-content: center;
+    margin: 16px 0 0 0;
+}
+
+/* Add user dialog: the settings dialog's look, narrower. */
+.sp-mud-dialog.sp-mud-dialog-narrow {
+    max-width: 520px !important;
+}
+
+.add-user-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-top: 16px !important;
+    padding-bottom: 16px !important;
+}
+
+.add-user-body .sp-field {
+    flex: 0 0 auto;
+}
+
+.sp-field input.add-user-subject {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 14px;
+}
+
+.add-user-hint {
+    font-size: 12px;
+    font-weight: normal;
+    color: var(--qlik-gray);
+}
+
+/* The group chips and the box they're typed into look like one input. */
+.add-user-groups {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-height: 42px;
+    padding: 6px 8px;
+    box-sizing: border-box;
+    border: 1px solid var(--qlik-gray);
+    border-radius: 8px;
+    background: #fff;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.add-user-groups:focus-within {
+    border-color: var(--qlik-green);
+    box-shadow: 0 0 0 3px rgba(0, 152, 69, 0.18);
+}
+
+.add-user-groups.disabled {
+    background: var(--qlik-light-stone);
+}
+
+.sp-field .add-user-groups input {
+    flex: 1 1 140px;
+    min-width: 0;
+    height: 28px;
+    padding: 0 4px;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    font-size: 14px;
+}
+
+.add-user-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    max-width: 100%;
+    height: 28px;
+    padding: 0 4px 0 12px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    background: var(--qlik-dew);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--qlik-forest-green);
+}
+
+.add-user-group-text {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.add-user-group button {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--qlik-forest-green);
+    cursor: pointer;
+}
+
+.add-user-group button:hover {
+    background: rgba(38, 120, 64, 0.15);
+}
+
+.sp-dialog .add-user-group button .mud-icon-root {
+    width: 14px;
+    height: 14px;
+    font-size: 14px;
+}
+
+.add-user-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.add-user-suggestion {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    max-width: 100%;
+    height: 26px;
+    padding: 0 10px 0 6px;
+    border: 1px solid var(--qlik-pebble);
+    border-radius: 999px;
+    background: var(--qlik-light-stone);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: normal;
+    color: var(--qlik-gray);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+.add-user-suggestion:hover {
+    border-color: var(--qlik-green);
+    color: var(--qlik-forest-green);
+}
+
+.sp-dialog .add-user-suggestion .mud-icon-root {
+    width: 14px;
+    height: 14px;
+    font-size: 14px;
+}
+
+.add-user-group button:focus-visible, .add-user-suggestion:focus-visible {
+    outline: 2px solid var(--qlik-deep-blue);
+    outline-offset: 1px;
+}
+
+.add-user-note {
+    flex: 1 1 100%;
+    font-size: 12px;
+    color: var(--qlik-gray);
+}
+
+.sp-btn-ghost-lg {
+    border-color: var(--qlik-pebble);
+    background: #fff;
+    color: var(--qlik-gray);
+}
+
+.sp-btn-ghost-lg:hover:not(:disabled) {
+    border-color: var(--qlik-gray);
+}
+
+@media (max-width: 640px) {
+    .users-add {
+        padding: 0 12px;
+    }
+
+    .users-add-text {
+        display: none;
+    }
+}
+
+.add-user-hint.add-user-hint-error {
+    color: #D0352C;
+}
+
+.sp-form-error.add-user-error {
+    flex: 1 1 100%;
+    margin: 0;
+}
+
+@media (max-width: 640px) {
+    .sp-mud-dialog-narrow .sp-dialog-footer .sp-spacer {
+        display: none;
+    }
+
+    .sp-mud-dialog-narrow .sp-dialog-footer .sp-btn {
+        flex: 1 1 0;
+        padding: 0 12px;
+    }
+}
+
+/* A user's buttons at the end of their row or card: delete (only for Sportal-created users) and sign in. */
+.user-actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+}
+
+.user-delete {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--qlik-gray);
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+.user-delete:hover {
+    background: #FDECEA;
+    color: #D0352C;
+}
+
+.user-delete:focus-visible {
+    outline: 2px solid var(--qlik-deep-blue);
+    outline-offset: 2px;
+}
+
+.user-delete .mud-icon-root {
+    width: 20px;
+    height: 20px;
+}
+
+.user-delete.user-delete-busy {
+    cursor: progress;
+}
+
+.user-delete.user-delete-busy:hover {
+    background: transparent;
+}
+
+.user-signin:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.user-delete-confirm {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.user-delete-confirm-text {
+    font-size: 13px;
+    font-weight: 600;
+    color: #D0352C;
+    white-space: nowrap;
+}
+
+/* In a card the question takes its own line under the groups, so the name stays readable. */
+.user-card .user-actions.confirming {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-content: flex-end;
 }

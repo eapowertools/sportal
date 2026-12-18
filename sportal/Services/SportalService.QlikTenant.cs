@@ -22,6 +22,10 @@ namespace sportal.Services
 		// when it follows one itself, and Qlik redirects some calls (e.g. /api/v1/users/me to /api/v1/users/{id}).
 		private static readonly HttpClient _qlikHttpClient = new HttpClient(new HttpClientHandler() { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(60) };
 
+		// Used only by AddUserAsync's server-side sign-in. Cookies are turned off so the Qlik session that sign-in
+		// starts is never stored or sent anywhere: the sign-in is only there to make Qlik create the user.
+		private static readonly HttpClient _qlikSignInHttpClient = new HttpClient(new HttpClientHandler() { AllowAutoRedirect = false, UseCookies = false }) { Timeout = TimeSpan.FromSeconds(60) };
+
 		private const int MAX_QLIK_REDIRECTS = 5;
 
 		// Web integrations have no description field, so the thumbprint goes in the name instead.
@@ -42,6 +46,34 @@ namespace sportal.Services
 		{
 			"qlikbot\\"
 		};
+
+		// True if the subject is one of Qlik's bot accounts (see IGNORED_QLIK_SUBJECT_PREFIXES). These aren't listed, and
+		// can't be added.
+		internal static bool IsQlikBotSubject(string subject) =>
+			IGNORED_QLIK_SUBJECT_PREFIXES.Any(prefix => (subject ?? "").TrimStart().StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+
+		// Users whose subject starts with this are taken to be ones Sportal added (its subjects look like "sportal\name"),
+		// so they can be deleted from Sportal, even after a restart.
+		private const string SPORTAL_SUBJECT_PREFIX = "sportal";
+
+		// Users added by AddUserAsync since Sportal started, as SportalCreatedKey(hostname, subject). These count as
+		// Sportal-created whatever their subject. Not saved, so after a restart only SPORTAL_SUBJECT_PREFIX applies.
+		// Only read or changed while holding _tenantsLock.
+		private readonly HashSet<string> _sportalCreatedUsers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+		private static string SportalCreatedKey(string hostname, string subject) => hostname + "\n" + subject;
+
+		private bool IsSportalCreatedUser(string hostname, string subject)
+		{
+			if (subject.StartsWith(SPORTAL_SUBJECT_PREFIX, StringComparison.OrdinalIgnoreCase))
+			{
+				return true;
+			}
+			lock (_tenantsLock)
+			{
+				return _sportalCreatedUsers.Contains(SportalCreatedKey(hostname, subject));
+			}
+		}
 
 		// Creates the web integration and JWT IdP in the Qlik tenant, and stores
 		// WebIntegrationID, Issuer and KeyID on the tenant. If any step fails,
@@ -246,7 +278,8 @@ namespace sportal.Services
 
 		// Fetches every user in the Qlik tenant (all pages of /api/v1/users), with the names of their assigned groups
 		// (apart from Qlik's built-in ones, see IGNORED_QLIK_GROUPS). Qlik's bot accounts are skipped (see IGNORED_QLIK_SUBJECT_PREFIXES).
-		// Qlik has no title or biography for a user, so those are left empty.
+		// Qlik has no title or biography for a user, so those are left empty. A user whose subject matches a persona in
+		// UserService gets that persona's picture.
 		private async Task<User[]> FetchQlikUsersAsync(TenantData tenant)
 		{
 			List<JObject> qlikUsers = await GetAllAsync(tenant, "/api/v1/users?limit=100");
@@ -254,7 +287,7 @@ namespace sportal.Services
 			foreach (JObject qlikUser in qlikUsers)
 			{
 				string subject = qlikUser["subject"]?.ToString() ?? "";
-				if (IGNORED_QLIK_SUBJECT_PREFIXES.Any(prefix => subject.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+				if (IsQlikBotSubject(subject))
 				{
 					continue;
 				}
@@ -272,17 +305,132 @@ namespace sportal.Services
 					}
 				}
 
+				// A built-in persona with the same subject lends the user their picture.
 				users.Add(new User(
 					subject,
 					qlikUser["name"]?.ToString() ?? "",
 					qlikUser["email"]?.ToString() ?? "",
 					"",
 					"",
+					_userService?.GetPictureForSubject(subject) ?? "",
 					"",
-					"",
-					groups.ToArray()));
+					groups.ToArray(),
+					qlikUser["id"]?.ToString(),
+					IsSportalCreatedUser(tenant.Hostname, subject)));
 			}
 			return users.ToArray();
+		}
+
+		// Adds a user to the tenant by signing them in once from here, the server, with a JWT made for them. Qlik creates a
+		// user the first time they sign in, with the name, email and groups in the token, which the users API can't do (it
+		// has no way to set groups). The session cookie Qlik sends back is thrown away. The tenant's users are then fetched
+		// again so the new user shows up in the list. Throws with a message fit to show if anything is wrong.
+		internal async Task<User> AddUserAsync(string tenantHostname, string name, string email, string subject, IEnumerable<string> groups)
+		{
+			TenantData tenant = _tenants.GetTenant(tenantHostname)
+				?? throw new InvalidOperationException($"No tenant named '{tenantHostname}' has been added.");
+			if (string.IsNullOrEmpty(tenant.Issuer) || string.IsNullOrEmpty(tenant.KeyID))
+			{
+				throw new InvalidOperationException($"'{tenant.Hostname}' isn't set up for sign-in. Delete it in Settings and add it again.");
+			}
+
+			name = name?.Trim() ?? "";
+			email = email?.Trim() ?? "";
+			subject = subject?.Trim() ?? "";
+			if (name.Length == 0 || email.Length == 0 || subject.Length == 0)
+			{
+				throw new InvalidOperationException("Enter a name, an email and a subject.");
+			}
+			if (IsQlikBotSubject(subject))
+			{
+				throw new InvalidOperationException($"Subjects starting with '{IGNORED_QLIK_SUBJECT_PREFIXES[0]}' are for Qlik's bot accounts. Choose another subject.");
+			}
+
+			// Qlik's built-in groups can't go in the token (see IGNORED_QLIK_GROUPS).
+			string[] groupNames = (groups ?? new string[0])
+				.Select(g => g?.Trim())
+				.Where(g => !string.IsNullOrEmpty(g) && !IGNORED_QLIK_GROUPS.Contains(g))
+				.Distinct(StringComparer.OrdinalIgnoreCase)
+				.ToArray();
+
+			User user = new User(subject, name, email, "", "", "", "", groupNames, null, true);
+			string jwtToken = GenerateToken(tenant, user);
+
+			// No Origin header and no web integration: those are only needed when a browser makes this call.
+			using (HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, "https://" + tenant.Hostname + "/login/jwt-session"))
+			{
+				request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", jwtToken);
+				request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+				using HttpResponseMessage response = await _qlikSignInHttpClient.SendAsync(request);
+				if (!response.IsSuccessStatusCode)
+				{
+					string responseText = await response.Content.ReadAsStringAsync();
+					Console.WriteLine("Adding " + subject + " to '" + tenant.Hostname + "' failed: /login/jwt-session answered " + (int)response.StatusCode + " " + response.ReasonPhrase + ": " + responseText);
+					throw new QlikApiException(response.StatusCode, "Qlik didn't accept the sign-in that creates the user: " + (int)response.StatusCode + " " + response.ReasonPhrase + GetQlikErrorDetail(responseText) + ".");
+				}
+			}
+			Console.WriteLine("Added " + subject + " to '" + tenant.Hostname + "' with " + groupNames.Length + " groups.");
+			lock (_tenantsLock)
+			{
+				_sportalCreatedUsers.Add(SportalCreatedKey(tenant.Hostname, subject));
+			}
+
+			// Fetch the users again so the list shows the user as Qlik has them. If that fails, or Qlik doesn't list them
+			// yet, they're added to the list as they were sent, so they can be signed in as straight away.
+			await LoadTenantUsersAsync(tenant);
+			User[] users = tenant.Users ?? new User[0];
+			User added = users.FirstOrDefault(u => string.Equals(u.Subject, subject, StringComparison.OrdinalIgnoreCase));
+			if (added == null)
+			{
+				added = user;
+				tenant.Users = users.Append(user).ToArray();
+				tenant.UsersError = null;
+				OnTenantsChanged();
+			}
+			return added;
+		}
+
+		// Deletes a Sportal-created user (see User.IsSportalCreated) from the Qlik tenant with the tenant's API key, and takes
+		// them off the tenant's users list. A user Qlik no longer has counts as deleted. Throws with a message fit to show.
+		internal async Task DeleteUserAsync(string tenantHostname, string subject)
+		{
+			TenantData tenant = _tenants.GetTenant(tenantHostname)
+				?? throw new InvalidOperationException($"No tenant named '{tenantHostname}' has been added.");
+			User user = (tenant.Users ?? new User[0]).FirstOrDefault(u => string.Equals(u.Subject, subject, StringComparison.Ordinal))
+				?? throw new InvalidOperationException($"{tenant.Hostname} has no user with the subject '{subject}'.");
+			if (!user.IsSportalCreated)
+			{
+				throw new InvalidOperationException($"{user.DisplayName} wasn't added by Sportal, so Sportal won't delete them.");
+			}
+
+			// A user added moments ago may have been listed before Qlik had them, without an ID: look again.
+			string qlikId = user.QlikId;
+			if (string.IsNullOrEmpty(qlikId))
+			{
+				await LoadTenantUsersAsync(tenant);
+				qlikId = (tenant.Users ?? new User[0]).FirstOrDefault(u => string.Equals(u.Subject, subject, StringComparison.Ordinal))?.QlikId;
+				if (string.IsNullOrEmpty(qlikId))
+				{
+					throw new InvalidOperationException($"Qlik doesn't list {user.DisplayName} yet, so they can't be deleted. Try again in a minute.");
+				}
+			}
+
+			try
+			{
+				await SendQlikRequestAsync(tenant, HttpMethod.Delete, "/api/v1/users/" + Uri.EscapeDataString(qlikId));
+				Console.WriteLine("Deleted " + subject + " (" + qlikId + ") from '" + tenant.Hostname + "'.");
+			}
+			catch (QlikApiException e) when (e.StatusCode == HttpStatusCode.NotFound)
+			{
+				Console.WriteLine(subject + " (" + qlikId + ") was already gone from '" + tenant.Hostname + "'.");
+			}
+
+			lock (_tenantsLock)
+			{
+				_sportalCreatedUsers.Remove(SportalCreatedKey(tenant.Hostname, subject));
+			}
+			tenant.Users = (tenant.Users ?? new User[0]).Where(u => !string.Equals(u.Subject, subject, StringComparison.Ordinal)).ToArray();
+			OnTenantsChanged();
 		}
 
 		// Checks the API key against the tenant before anything is created: the key must be accepted,

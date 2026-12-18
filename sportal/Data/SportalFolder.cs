@@ -14,9 +14,8 @@ namespace sportal.Data
 			{
 				if (string.IsNullOrEmpty(_workingDirectory))
 				{
-					// When debugging, use the current directory (the project folder) so the
-					// source users.json is picked up. Otherwise use the executable's folder on
-					// every platform, so users.json, tenants.tdf and wwwroot are found no matter
+					// When debugging, use the current directory (the project folder). Otherwise
+					// use the executable's folder on every platform, so tenants.tdf and wwwroot are found no matter
 					// which folder the app was launched from (Finder, a shortcut, a service, ...).
 					// AppContext.BaseDirectory is the exe's folder, single-file publishes included.
 					_workingDirectory = Debugger.IsAttached

@@ -44,8 +44,12 @@ namespace sportal.Services
 			}
 		}
 
+		// The built-in personas, used for their pictures.
+		private readonly UserService _userService;
+
 		public SportalService(UserService userService)
 		{
+			_userService = userService;
 			Console.WriteLine("Looking for 'tenants.tdf' file in: " + SportalFolder.WorkingDirectory);
 			//try to load tenant data file
 			if (File.Exists(Path.Combine(SportalFolder.WorkingDirectory, "tenants.tdf")))
