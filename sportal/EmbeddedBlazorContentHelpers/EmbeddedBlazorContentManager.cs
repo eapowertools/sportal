@@ -25,13 +25,18 @@ namespace sportal.EmbeddedBlazorContentHelpers
 		{
 			var lastModified = DateTimeOffset.UtcNow;
 
-			if (!string.IsNullOrEmpty(assembly.Location))
+			// Assembly.Location is always empty in a single-file app, so look for the assembly's .dll next to the app
+			// instead, and fall back to the app's own executable (which holds the assembly when it's single-file).
+			string assemblyPath = Path.Combine(AppContext.BaseDirectory, assembly.GetName().Name + ".dll");
+			string timestampPath = File.Exists(assemblyPath) ? assemblyPath : Environment.ProcessPath;
+
+			if (!string.IsNullOrEmpty(timestampPath))
 			{
 				try
 				{
-					lastModified = File.GetLastWriteTimeUtc(assembly.Location);
+					lastModified = File.GetLastWriteTimeUtc(timestampPath);
 				}
-				catch (PathTooLongException)
+				catch (IOException)
 				{
 				}
 				catch (UnauthorizedAccessException)
