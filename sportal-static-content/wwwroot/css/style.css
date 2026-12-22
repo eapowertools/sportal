@@ -1,64 +1,60 @@
 /* Custom Stylesheet */
-@font-face {
-    font-family: 'Source Sans Pro';
-    font-style: normal;
-    font-weight: 400;
-    src: local(''), url('../webfonts/source-sans-pro-v21-latin-regular.woff2') format('woff2'), /* Chrome 26+, Opera 23+, Firefox 39+ */
-    url('../webfonts/source-sans-pro-v21-latin-regular.woff') format('woff'); /* Chrome 6+, Firefox 3.6+, IE 9+, Safari 5.1+ */
+/* Qlik brand palette (Branding/colours.txt). Change colours here; the rules below use these names. */
+:root {
+    /* Primary */
+    --qlik-green: #009845;
+    --qlik-gray: #54565A;
+    --qlik-deep-blue: #19426C;
+    --qlik-sky: #10CFC9;
+    --qlik-dusty-plum: #94579C;
+    /* Variations */
+    --qlik-forest-green: #267840;
+    --qlik-lime-pop: #60C232;
+    --qlik-dew: #DBF1D7;
+    --qlik-charcoal: #36383C;
+    --qlik-pebble: #E9E9E9;
+    --qlik-light-stone: #F6F7F8;
+    --qlik-midnight: #182745;
+    --qlik-daylight: #59C6F2;
+    --qlik-ice: #D5ECFA;
+    --qlik-lagoon: #2E7D73;
+    --qlik-seafoam: #82D5CE;
+    --qlik-mist: #E8F7F4;
+    --qlik-nightshade: #45274A;
+    --qlik-orchid: #D392CF;
+    --qlik-lilac: #F2EFF1;
 }
 
+@font-face {
+    font-family: 'Inter';
+    /* Variable font: weights 100-900 and slant 0 to -10deg, so bold and italic are real, not faked. */
+    font-style: oblique 0deg 10deg;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('../webfonts/Inter-Variable.ttf') format('truetype');
+}
+
+/* MudBlazor's text uses the theme font (MainLayout.razor); this covers plain text outside its components. */
+body {
+    font-family: 'Inter', system-ui, sans-serif;
+}
 
 /* Custom Colors */
 
-.mdc-typography--headline3, .mat-headline3, .mat-h3 {
+.mud-typography-h3.app-title {
     font-weight: bold;
-    font-family: 'Source Sans Pro' !important;
 }
 
-.mdc-typography--headline6, .mat-headline6, .mat-h6 {
-    font-family: 'Source Sans Pro' !important;
-}
-
-.mdc-typography--headline6, .mat-headline6, .mat-h6, .display-name {
+.mud-typography-h6 {
     font-weight: bold;
-    font-family: 'Source Sans Pro' !important;
 }
 
-.mdc-typography--subtitle2, .mat-subtitle2 {
+.mud-typography-subtitle2 {
     font-style: italic;
-    font-family: 'Source Sans Pro' !important;
-}
-
-.mdc-typography--body2, .mat-body2 {
-    font-family: 'Source Sans Pro' !important;
-}
-
-.qlik-green {
-    background-color: #009845 !important;
 }
 
 .qlik-green-text {
-    color: #009845 !important;
-}
-
-.qlik-stone {
-    background-color: #c4cfda !important;
-}
-
-.qlik-stone-text {
-    color: #c4cfda !important;
-}
-
-.qlik-tanzanite {
-    background-color: #1C355e !important;
-}
-
-.qlik-tanzanite-text {
-    color: #1C355e !important;
-}
-
-.white-text {
-    color: white !important;
+    color: var(--qlik-green) !important;
 }
 
 /* Spacing Formatting */
@@ -68,20 +64,11 @@ h6 {
 }
 
 /* Location Formatting */
-#settingsButton {
-    position: fixed;
+.settings-fab {
+    position: fixed !important;
     bottom: 20px;
     right: 20px;
-}
-
-.mdc-dialog__surface {
-    min-width: 60vw !important;
-}
-
-#cardBodyContent {
-    height: 100%;
-    color: white;
-    margin: 5%;
+    z-index: 1200;
 }
 
 #mainLayoutMaxWidth {
@@ -100,82 +87,1565 @@ h6 {
     text-align: center;
 }
 
-#groupContainer {
-    margin: auto;
-    width: 60%;
-    padding: 10px;
-    text-align: center;
-    border-radius: 25px;
-}
-
-#codeLinkDiv {
-    padding-top: 12px;
-}
-
-#codeLinkText {
-    line-height: 34px;
-    height: 35px;
-}
-
 /* Custom Compenents*/
-#cardBodyContent::before, #cardBodyContent::after {
-    width: 0%;
-    height: 0%;
+
+.footer-credit {
+    margin: 8px 0;
 }
 
-#cardBodyContent {
-    cursor: default !important;
+/* Settings dialog (Qlik-inspired) */
+.sp-mud-dialog {
+    border-radius: 16px !important;
+    overflow: hidden;
+    max-width: 760px !important;
+    box-shadow: 0 24px 64px rgba(25, 66, 108, 0.28) !important;
 }
 
-#loginButton {
-    color: white;
-    background-color: #1C355e;
-    border-radius: 50%;
+.sp-mud-dialog .mud-dialog-content {
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible;
+}
+
+.sp-dialog {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 64px);
+    font-family: 'Inter', system-ui, sans-serif;
+    color: var(--qlik-deep-blue);
+    border-top: 6px solid var(--qlik-green);
+}
+
+.sp-dialog-header,
+.sp-dialog-footer {
+    flex: 0 0 auto;
+}
+
+.sp-dialog .mud-icon-root {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+}
+
+.sp-dialog-header {
+    padding: 28px 32px 8px 32px;
+}
+
+.sp-eyebrow {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--qlik-green);
+}
+
+.sp-dialog-title {
+    margin: 4px 0 6px 0;
+    font-size: 28px;
+    font-weight: bold;
+    line-height: 1.2;
+    color: var(--qlik-deep-blue);
+}
+
+.sp-dialog-subtitle {
+    margin: 0;
+    font-size: 15px;
+    color: var(--qlik-gray);
+}
+
+.sp-dialog-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 32px 8px 32px !important;
+    color: var(--qlik-deep-blue) !important;
+}
+
+.sp-section {
+    margin: 20px 0;
+}
+
+.sp-section h3 {
+    margin: 0 0 12px 0;
+    font-size: 16px;
+    font-weight: bold;
+    color: var(--qlik-deep-blue);
+}
+
+.sp-section-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sp-section-heading h3 {
+    margin-bottom: 12px;
+}
+
+.sp-count {
+    margin-bottom: 12px;
+    min-width: 22px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--qlik-dew);
+    color: var(--qlik-forest-green);
+    font-size: 12px;
+    font-weight: bold;
     text-align: center;
 }
 
-#settingsButton {
-    color: white;
-    background-color: #870064;
-    border-radius: 50%;
+.sp-table-wrap {
+    max-height: 280px;
+    overflow-y: auto;
+    border: 1px solid var(--qlik-pebble);
+    border-radius: 12px;
 }
 
-#groupsBox {
-    margin: 5%;
+.sp-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 15px;
 }
 
-#groupHeader {
-    padding-top: 0px !important;
-    padding-bottom: 0px !important;
-    margin-top: 0px !important;
-    margin-bottom: 3px !important;
+.sp-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--qlik-light-stone);
+    padding: 10px 16px;
+    text-align: left;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--qlik-gray);
+    border-bottom: 1px solid var(--qlik-pebble);
 }
 
-.parentChipGroup {
-    white-space: normal;
+.sp-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--qlik-pebble);
 }
 
-.groupChip {
-    font-size: 10px;
-    margin: 3px 5px 3px 5px;
-    background-color: #C4CFDA;
-    border-radius: 25px;
-    padding: 4px 13px 4px 13px;
-    white-space: nowrap;
+.sp-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.sp-table tbody tr:hover {
+    background: var(--qlik-light-stone);
+}
+
+.sp-host {
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
+.sp-dot {
     display: inline-block;
-    color: #54565A;
-    font-family: 'Source Sans Pro', Fallback, sans-serif;
+    width: 8px;
+    height: 8px;
+    margin-right: 10px;
+    border-radius: 50%;
+    background: var(--qlik-green);
+    vertical-align: middle;
+}
+
+.sp-key {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px;
+    color: var(--qlik-gray);
+    white-space: nowrap;
+}
+
+.sp-table .sp-actions {
+    width: 1%;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.sp-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--qlik-deep-blue);
+    cursor: pointer;
+}
+
+.sp-icon-btn:hover:not(:disabled) {
+    background: var(--qlik-dew);
+    color: var(--qlik-forest-green);
+}
+
+.sp-icon-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.sp-icon-btn + .sp-icon-btn {
+    margin-left: 4px;
+}
+
+.sp-icon-btn-danger {
+    color: var(--qlik-gray);
+}
+
+.sp-icon-btn-danger:hover:not(:disabled) {
+    background: #FDECEC;
+    color: #D0352C;
+}
+
+.sp-icon-btn-busy {
+    cursor: progress;
+}
+
+.sp-spinner {
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--qlik-pebble);
+    border-top-color: var(--qlik-green);
+    border-radius: 50%;
+    animation: sp-spin 0.8s linear infinite;
+}
+
+@keyframes sp-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.sp-row-busy td {
+    color: var(--qlik-gray);
+}
+
+.sp-row-busy .sp-dot {
+    background: var(--qlik-pebble);
+}
+
+.sp-row-confirm td {
+    background: #FFF6F5;
+}
+
+.sp-confirm {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sp-confirm-text {
+    font-size: 14px;
+    font-weight: bold;
+    color: #D0352C;
+}
+
+.sp-btn-sm {
+    height: 30px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1.5px solid transparent;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.sp-btn-ghost {
+    background: transparent;
+    color: var(--qlik-deep-blue);
+    border-color: var(--qlik-pebble);
+}
+
+.sp-btn-ghost:hover {
+    border-color: var(--qlik-deep-blue);
+}
+
+.sp-btn-danger {
+    background: #D0352C;
+    color: #fff;
+}
+
+.sp-btn-danger:hover {
+    background: #A82A23;
+}
+
+.sp-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.sp-empty {
+    padding: 28px 16px;
+    border: 1px dashed var(--qlik-pebble);
+    border-radius: 12px;
+    text-align: center;
+    color: var(--qlik-gray);
+}
+
+.sp-empty .mud-icon-root {
+    width: 32px;
+    height: 32px;
+    font-size: 32px;
+    color: var(--qlik-gray);
+}
+
+.sp-empty p {
+    margin: 4px 0;
+}
+
+.sp-add {
+    padding: 20px;
+    border-radius: 12px;
+    background: var(--qlik-light-stone);
+}
+
+.sp-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.sp-field {
+    flex: 1 1 200px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: bold;
+    color: var(--qlik-deep-blue);
+}
+
+.sp-field input {
+    height: 42px;
+    padding: 0 14px;
+    border: 1px solid var(--qlik-gray);
+    border-radius: 8px;
+    background: #fff;
+    font-family: inherit;
+    font-size: 15px;
+    color: var(--qlik-deep-blue);
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.sp-field input:focus {
+    border-color: var(--qlik-green);
+    box-shadow: 0 0 0 3px rgba(0, 152, 69, 0.18);
+}
+
+.sp-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 42px;
+    padding: 0 22px;
+    border-radius: 999px;
+    border: 2px solid transparent;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.sp-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.sp-btn-primary {
+    background: var(--qlik-green);
+    color: #fff;
+}
+
+.sp-btn-primary:hover:not(:disabled) {
+    background: var(--qlik-forest-green);
+}
+
+.sp-btn-dark {
+    background: var(--qlik-deep-blue);
+    color: #fff;
+}
+
+.sp-btn-dark:hover {
+    background: var(--qlik-midnight);
+}
+
+.sp-dialog-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 32px 24px 32px;
+    border-top: 1px solid var(--qlik-pebble);
+}
+
+.sp-spacer {
+    flex: 1;
+}
+
+/* Connection-lost overlay (#components-reconnect-modal in _Host.cshtml). Hidden until Blazor adds a state class. */
+.sp-reconnect {
+    display: none;
+}
+
+.sp-reconnect.components-reconnect-show,
+.sp-reconnect.components-reconnect-retrying,
+.sp-reconnect.components-reconnect-paused,
+.sp-reconnect.components-reconnect-failed,
+.sp-reconnect.components-reconnect-resume-failed,
+.sp-reconnect.components-reconnect-rejected {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    align-items: center;
+    justify-content: center;
+    background: rgba(24, 39, 69, 0.55);
+    font-family: 'Inter', system-ui, sans-serif;
+}
+
+.sp-reconnect-box {
+    width: min(420px, calc(100vw - 32px));
+    padding: 32px;
+    border-top: 6px solid var(--qlik-green);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 24px 64px rgba(25, 66, 108, 0.28);
+    text-align: center;
+    color: var(--qlik-deep-blue);
+}
+
+.sp-reconnect-box h2 {
+    margin: 12px 0 6px 0;
+    font-size: 22px;
+    font-weight: bold;
+}
+
+.sp-reconnect-box p {
+    margin: 0 0 20px 0;
+    font-size: 15px;
+    color: var(--qlik-gray);
+}
+
+.sp-reconnect-spinner {
+    width: 32px;
+    height: 32px;
+    margin: 0 auto;
+    border: 3px solid var(--qlik-pebble);
+    border-top-color: var(--qlik-green);
+    border-radius: 50%;
+    animation: sp-spin 0.8s linear infinite;
+}
+
+/* While Blazor is still retrying: spinner and "Trying again". Once it gives up: the reload hint instead. */
+.sp-reconnect-gone,
+.sp-reconnect.components-reconnect-failed .sp-reconnect-waiting,
+.sp-reconnect.components-reconnect-resume-failed .sp-reconnect-waiting,
+.sp-reconnect.components-reconnect-rejected .sp-reconnect-waiting,
+.sp-reconnect.components-reconnect-failed .sp-reconnect-spinner,
+.sp-reconnect.components-reconnect-resume-failed .sp-reconnect-spinner,
+.sp-reconnect.components-reconnect-rejected .sp-reconnect-spinner {
+    display: none;
+}
+
+.sp-reconnect.components-reconnect-failed .sp-reconnect-gone,
+.sp-reconnect.components-reconnect-resume-failed .sp-reconnect-gone,
+.sp-reconnect.components-reconnect-rejected .sp-reconnect-gone {
+    display: block;
+}
+
+/* MudBlazor styles #components-reconnect-modal itself (solid page background, Material-style button); undo that. */
+#components-reconnect-modal.sp-reconnect {
+    background-color: rgba(24, 39, 69, 0.55) !important;
+    z-index: 2000 !important;
+}
+
+#components-reconnect-modal .sp-btn {
+    margin: 0 auto !important;
+    padding: 0 22px;
+    border-radius: 999px;
+    color: #fff;
+    font-size: 15px;
+    font-weight: bold;
+    letter-spacing: normal;
+    line-height: normal;
+    text-transform: none;
+}
+
+#components-reconnect-modal .sp-btn:hover {
+    background-color: var(--qlik-forest-green);
+}
+
+/* "Setting up…" state of the Add tenant button: disabled, but not faded, with a white spinner. */
+.sp-btn.sp-btn-busy:disabled {
+    opacity: 1;
+    cursor: progress;
+}
+
+.sp-btn-busy .sp-spinner {
+    border-color: rgba(255, 255, 255, 0.4);
+    border-top-color: #fff;
+}
+
+.sp-field input:disabled {
+    background: var(--qlik-light-stone);
+    color: var(--qlik-gray);
+}
+
+/* Hostname format error in the "Add a tenant" form. */
+.sp-field input.sp-input-invalid,
+.sp-field input.sp-input-invalid:focus {
+    border-color: #D0352C;
+}
+
+.sp-field input.sp-input-invalid:focus {
+    box-shadow: 0 0 0 3px rgba(208, 53, 44, 0.18);
+}
+
+.sp-form-error {
+    margin: 8px 0 0 0;
+    font-size: 13px;
+    font-weight: bold;
+    color: #D0352C;
+}
+
+/* Tenant selector on the main page (PageHeader.razor), above the users. */
+.tenant-picker {
+    width: min(420px, 90%);
+    margin: 8px auto 16px auto;
+}
+
+.tiles-message {
+    margin: 24px 0 0 0;
+    text-align: center;
+    color: var(--qlik-gray);
+}
+
+/* "Connect a Qlik Cloud tenant" screen, shown on the main page when no tenants have been added. */
+.setup-card {
+    width: min(560px, calc(100% - 32px));
+    margin: 24px auto 32px auto;
+    padding: 32px 36px;
+    box-sizing: border-box;
+    border-top: 6px solid var(--qlik-green);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 12px 40px rgba(25, 66, 108, 0.14);
+    text-align: center;
+    color: var(--qlik-deep-blue);
+    font-family: 'Inter', system-ui, sans-serif;
+}
+
+.setup-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 16px auto;
+    border-radius: 50%;
+    background: var(--qlik-dew);
+    color: var(--qlik-forest-green);
+}
+
+.setup-icon .mud-icon-root {
+    width: 32px;
+    height: 32px;
+    font-size: 32px;
+}
+
+.setup-title {
+    margin: 4px 0 8px 0;
+    font-size: 26px;
+    font-weight: bold;
+    line-height: 1.2;
+}
+
+.setup-text {
+    margin: 0 0 20px 0;
+    font-size: 15px;
+    color: var(--qlik-gray);
+}
+
+.setup-steps {
+    margin: 0 0 24px 0;
+    padding: 0;
+    list-style: none;
+    text-align: left;
+}
+
+.setup-steps li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--qlik-light-stone);
+    font-size: 15px;
+    line-height: 1.45;
+}
+
+.setup-steps li + li {
+    margin-top: 8px;
+}
+
+.setup-step-number {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--qlik-green);
+    color: #fff;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.setup-steps code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px;
+    color: var(--qlik-gray);
+}
+
+.setup-card .sp-btn .mud-icon-root {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+}
+
+
+.setup-steps code {
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+    .setup-card {
+        padding: 24px 18px;
+    }
+}
+
+/* Users on the main page (UserTiles.razor): search, group filters, and a list or grid of users. */
+.users-panel {
+    margin: 8px 16px 24px 16px;
+    font-family: 'Inter', system-ui, sans-serif;
+    color: var(--qlik-gray);
+}
+
+.users-panel button {
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.users-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px 0;
+}
+
+.users-search {
+    position: relative;
+    display: flex;
+    flex: 1 1 240px;
+}
+
+.users-search input {
+    flex: 1;
+    height: 40px;
+    padding: 0 16px 0 40px;
+    border: 1px solid var(--qlik-pebble);
+    border-radius: 999px;
+    background: #fff;
+    font: inherit;
+    font-size: 14px;
+    color: var(--qlik-charcoal);
+    outline: none;
+}
+
+.users-search input:focus {
+    border-color: var(--qlik-green);
+    box-shadow: 0 0 0 3px var(--qlik-dew);
+}
+
+.users-search-icon {
+    position: absolute;
+    left: 13px;
+    top: 10px;
+    width: 20px !important;
+    height: 20px !important;
+    color: var(--qlik-gray);
+    pointer-events: none;
+}
+
+.users-view-toggle {
+    display: flex;
+    padding: 2px;
+    border: 1px solid var(--qlik-pebble);
+    border-radius: 999px;
+    background: #fff;
+}
+
+.users-view-toggle button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 34px;
+    padding: 0 14px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    font-size: 13px;
+    color: var(--qlik-gray);
+}
+
+.users-view-toggle button .mud-icon-root {
+    width: 18px;
+    height: 18px;
+}
+
+.users-view-toggle button.on {
+    background: var(--qlik-deep-blue);
+    color: #fff;
+}
+
+.users-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--qlik-deep-blue);
+}
+
+.groups-box {
+    margin: 0 0 12px 0;
+    padding: 10px 14px 12px 14px;
+    border: 1px solid var(--qlik-pebble);
+    border-radius: 12px;
+    background: #fff;
+}
+
+.groups-box-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 8px 0;
+}
+
+.groups-box-links {
+    display: flex;
+    gap: 16px;
+}
+
+.sp-link {
+    padding: 0;
+    border: none;
+    background: transparent;
+    font-size: 13px;
+    color: var(--qlik-green);
+}
+
+.sp-link:hover {
+    color: var(--qlik-forest-green);
+    text-decoration: underline;
+}
+
+.group-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    overflow: hidden;
+}
+
+/* One row of chips; "Show all groups" removes the limit. */
+.group-filters.collapsed {
+    max-height: 28px;
+}
+
+.group-filter {
+    display: inline-flex;
+    align-items: center;
+    max-width: 340px;
+    height: 28px;
+    padding: 0 14px;
+    border: 1px solid var(--qlik-pebble);
+    border-radius: 999px;
+    background: var(--qlik-light-stone);
+    font-size: 13px;
+    color: var(--qlik-charcoal);
+}
+
+/* Buttons centre their text and don't cut it off with "…", so a long name would run past
+   both rounded ends. The inner span does the cut-off, inside the chip's padding. */
+.group-filter-text {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.group-filter:hover {
+    border-color: var(--qlik-green);
+}
+
+.group-filter.on {
+    border-color: var(--qlik-green);
+    background: var(--qlik-green);
+    color: #fff;
+}
+
+.users-count-row {
+    display: flex;
+    justify-content: space-between;
+    margin: 0 4px 6px 4px;
     font-size: 13px;
 }
 
-.mat-toast {
-    font-family: 'Source Sans Pro', Fallback, sans-serif;
+.users-list {
+    overflow: hidden;
+    border: 1px solid var(--qlik-pebble);
+    border-radius: 12px;
+    background: #fff;
 }
 
-#exportCertificateButton {
-    margin-right: 0px !important;
+.users-empty {
+    margin: 0;
+    padding: 16px;
+    font-size: 14px;
 }
 
-#refreshUsersButton {
-    margin-right: auto !important;
+.user-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 16px;
+}
+
+.user-row + .user-row {
+    border-top: 1px solid var(--qlik-light-stone);
+}
+
+.user-row:hover {
+    background: var(--qlik-light-stone);
+}
+
+.user-row .user-identity {
+    flex: 0 0 325px;
+}
+
+.user-row .user-groups {
+    flex: 1;
+}
+
+.users-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 12px;
+}
+
+.user-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px 12px;
+    padding: 14px;
+    border: 1px solid var(--qlik-pebble);
+    border-radius: 12px;
+    background: #fff;
+}
+
+.user-card:hover {
+    border-color: var(--qlik-green);
+}
+
+.user-card .user-groups {
+    grid-column: 1 / -1;
+    grid-row: 2;
+}
+
+.user-avatar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--qlik-dew);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--qlik-forest-green);
+}
+
+.user-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.user-identity {
+    min-width: 0;
+}
+
+.user-name, .user-email, .user-subject {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.user-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--qlik-deep-blue);
+}
+
+.user-email {
+    font-size: 13px;
+}
+
+.user-subject {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    color: var(--qlik-gray);
+}
+
+.user-groups {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.user-group {
+    display: inline-block;
+    max-width: 170px;
+    margin: 0 4px 0 0;
+    padding: 2px 9px;
+    overflow: hidden;
+    border: 1px solid var(--qlik-pebble);
+    border-radius: 999px;
+    background: var(--qlik-light-stone);
+    font-size: 12px;
+    vertical-align: middle;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* Set by blazorExtensions.FitUserGroups (_Host.cshtml): chips that don't fit, and the "+N" chip's count. */
+.user-group[data-overflow] {
+    display: none;
+}
+
+.user-group-more:not([data-count]) {
+    display: none;
+}
+
+.user-group-more::after {
+    content: attr(data-count);
+}
+
+.user-group.hit {
+    border-color: var(--qlik-green);
+    background: var(--qlik-dew);
+    color: var(--qlik-forest-green);
+}
+
+.user-signin {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--qlik-green);
+    color: #fff;
+}
+
+.user-signin:hover {
+    background: var(--qlik-forest-green);
+}
+
+.user-signin:focus-visible, .group-filter:focus-visible, .users-view-toggle button:focus-visible, .sp-link:focus-visible {
+    outline: 2px solid var(--qlik-deep-blue);
+    outline-offset: 2px;
+}
+
+/* Narrow screens: a user's groups drop below their name. */
+@media (max-width: 640px) {
+    .user-row {
+        flex-wrap: wrap;
+    }
+
+    .user-row .user-identity {
+        flex: 1 1 0;
+    }
+
+    .user-row .user-groups {
+        flex: 1 0 100%;
+        order: 3;
+        padding-left: 52px;
+    }
+
+    .user-group {
+        max-width: 42%;
+    }
+}
+
+.groups-selected {
+    margin-left: 8px;
+    font-size: 12px;
+    color: var(--qlik-forest-green);
+}
+
+/* Group search in the Groups box: a search button that opens a small box to narrow the group chips. */
+.groups-box-links {
+    align-items: center;
+}
+
+.group-search-open, .group-search-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--qlik-green);
+}
+
+.group-search-open {
+    width: 28px;
+    height: 28px;
+}
+
+.group-search-open:hover {
+    background: var(--qlik-dew);
+    color: var(--qlik-forest-green);
+}
+
+.group-search-open .mud-icon-root {
+    width: 20px;
+    height: 20px;
+}
+
+.group-search {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.group-search input {
+    width: 220px;
+    height: 30px;
+    padding: 0 30px 0 32px;
+    border: 1px solid var(--qlik-green);
+    border-radius: 999px;
+    background: #fff;
+    font: inherit;
+    font-size: 13px;
+    color: var(--qlik-charcoal);
+    outline: none;
+    box-shadow: 0 0 0 3px var(--qlik-dew);
+}
+
+/* The browser's own clear button would sit on top of the close button. */
+.group-search input::-webkit-search-cancel-button {
+    display: none;
+}
+
+.group-search-icon {
+    position: absolute;
+    left: 9px;
+    width: 18px !important;
+    height: 18px !important;
+    color: var(--qlik-gray);
+    pointer-events: none;
+}
+
+.group-search-close {
+    position: absolute;
+    right: 5px;
+    width: 22px;
+    height: 22px;
+    color: var(--qlik-gray);
+}
+
+.group-search-close:hover {
+    background: var(--qlik-light-stone);
+}
+
+.group-search-close .mud-icon-root {
+    width: 16px;
+    height: 16px;
+}
+
+.group-search-open:focus-visible, .group-search-close:focus-visible {
+    outline: 2px solid var(--qlik-deep-blue);
+    outline-offset: 2px;
+}
+
+.groups-none {
+    font-size: 13px;
+    line-height: 28px;
+}
+
+@media (max-width: 640px) {
+    .groups-box-header {
+        flex-wrap: wrap;
+    }
+
+    .group-search input {
+        width: 170px;
+    }
+}
+
+/* "Add user" button, at the end of the users toolbar (and under the "has no users" message). */
+.users-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 18px;
+    border: none;
+    border-radius: 999px;
+    background: var(--qlik-green);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+    cursor: pointer;
+    transition: background-color 0.15s;
+}
+
+.users-add:hover {
+    background: var(--qlik-forest-green);
+}
+
+.users-add:focus-visible {
+    outline: 2px solid var(--qlik-deep-blue);
+    outline-offset: 2px;
+}
+
+.users-add .mud-icon-root {
+    width: 18px;
+    height: 18px;
+}
+
+.tiles-message-action {
+    display: flex;
+    justify-content: center;
+    margin: 16px 0 0 0;
+}
+
+/* Add user dialog: the settings dialog's look, narrower. */
+.sp-mud-dialog.sp-mud-dialog-narrow {
+    max-width: 520px !important;
+}
+
+.add-user-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-top: 16px !important;
+    padding-bottom: 16px !important;
+}
+
+.add-user-body .sp-field {
+    flex: 0 0 auto;
+}
+
+.sp-field input.add-user-subject {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 14px;
+}
+
+.add-user-hint {
+    font-size: 12px;
+    font-weight: normal;
+    color: var(--qlik-gray);
+}
+
+/* The group chips and the box they're typed into look like one input. */
+.add-user-groups {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-height: 42px;
+    padding: 6px 8px;
+    box-sizing: border-box;
+    border: 1px solid var(--qlik-gray);
+    border-radius: 8px;
+    background: #fff;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.add-user-groups:focus-within {
+    border-color: var(--qlik-green);
+    box-shadow: 0 0 0 3px rgba(0, 152, 69, 0.18);
+}
+
+.add-user-groups.disabled {
+    background: var(--qlik-light-stone);
+}
+
+.sp-field .add-user-groups input {
+    flex: 1 1 140px;
+    min-width: 0;
+    height: 28px;
+    padding: 0 4px;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    font-size: 14px;
+}
+
+.add-user-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    max-width: 100%;
+    height: 28px;
+    padding: 0 4px 0 12px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    background: var(--qlik-dew);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--qlik-forest-green);
+}
+
+.add-user-group-text {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.add-user-group button {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--qlik-forest-green);
+    cursor: pointer;
+}
+
+.add-user-group button:hover {
+    background: rgba(38, 120, 64, 0.15);
+}
+
+.sp-dialog .add-user-group button .mud-icon-root {
+    width: 14px;
+    height: 14px;
+    font-size: 14px;
+}
+
+.add-user-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.add-user-suggestion {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    max-width: 100%;
+    height: 26px;
+    padding: 0 10px 0 6px;
+    border: 1px solid var(--qlik-pebble);
+    border-radius: 999px;
+    background: var(--qlik-light-stone);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: normal;
+    color: var(--qlik-gray);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+.add-user-suggestion:hover {
+    border-color: var(--qlik-green);
+    color: var(--qlik-forest-green);
+}
+
+.sp-dialog .add-user-suggestion .mud-icon-root {
+    width: 14px;
+    height: 14px;
+    font-size: 14px;
+}
+
+.add-user-group button:focus-visible, .add-user-suggestion:focus-visible {
+    outline: 2px solid var(--qlik-deep-blue);
+    outline-offset: 1px;
+}
+
+.add-user-note {
+    flex: 1 1 100%;
+    font-size: 12px;
+    color: var(--qlik-gray);
+}
+
+.sp-btn-ghost-lg {
+    border-color: var(--qlik-pebble);
+    background: #fff;
+    color: var(--qlik-gray);
+}
+
+.sp-btn-ghost-lg:hover:not(:disabled) {
+    border-color: var(--qlik-gray);
+}
+
+@media (max-width: 640px) {
+    .users-add {
+        padding: 0 12px;
+    }
+
+    .users-add-text {
+        display: none;
+    }
+}
+
+.add-user-hint.add-user-hint-error {
+    color: #D0352C;
+}
+
+.sp-form-error.add-user-error {
+    flex: 1 1 100%;
+    margin: 0;
+}
+
+@media (max-width: 640px) {
+    .sp-mud-dialog-narrow .sp-dialog-footer .sp-spacer {
+        display: none;
+    }
+
+    .sp-mud-dialog-narrow .sp-dialog-footer .sp-btn {
+        flex: 1 1 0;
+        padding: 0 12px;
+    }
+}
+
+/* A user's buttons at the end of their row or card: delete (only for Sportal-created users) and sign in. */
+.user-actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+}
+
+.user-delete {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--qlik-gray);
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+.user-delete:hover {
+    background: #FDECEA;
+    color: #D0352C;
+}
+
+.user-delete:focus-visible {
+    outline: 2px solid var(--qlik-deep-blue);
+    outline-offset: 2px;
+}
+
+.user-delete .mud-icon-root {
+    width: 20px;
+    height: 20px;
+}
+
+.user-delete.user-delete-busy {
+    cursor: progress;
+}
+
+.user-delete.user-delete-busy:hover {
+    background: transparent;
+}
+
+.user-signin:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.user-delete-confirm {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.user-delete-confirm-text {
+    font-size: 13px;
+    font-weight: 600;
+    color: #D0352C;
+    white-space: nowrap;
+}
+
+/* In a card the question takes its own line under the groups, so the name stays readable. */
+.user-card .user-actions.confirming {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-content: flex-end;
+}
+
+/* Add user dialog: the Personas and Someone else tabs. */
+.add-user-tabs {
+    display: flex;
+    gap: 24px;
+    margin-top: 16px;
+    border-bottom: 1px solid var(--qlik-pebble);
+}
+
+.add-user-tab {
+    margin-bottom: -1px;
+    padding: 6px 0 8px 0;
+    border: none;
+    border-bottom: 3px solid transparent;
+    background: none;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: bold;
+    color: var(--qlik-gray);
+    cursor: pointer;
+}
+
+.add-user-tab.active {
+    border-bottom-color: var(--qlik-green);
+    color: var(--qlik-deep-blue);
+}
+
+.add-user-tab:disabled {
+    cursor: default;
+}
+
+.add-user-tab:focus-visible, .add-user-persona-add:focus-visible {
+    outline: 2px solid var(--qlik-deep-blue);
+    outline-offset: 2px;
+}
+
+/* The personas, one per row: picture, name, title and groups, and an Add button. */
+.add-user-personas {
+    padding-top: 4px !important;
+}
+
+.add-user-persona {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--qlik-pebble);
+}
+
+.add-user-persona:last-child {
+    border-bottom: none;
+}
+
+.add-user-persona.added .user-avatar,
+.add-user-persona.added .add-user-persona-text {
+    opacity: 0.55;
+}
+
+.add-user-persona-text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.add-user-persona-name {
+    font-size: 14px;
+    font-weight: bold;
+    color: var(--qlik-deep-blue);
+}
+
+.add-user-persona-detail {
+    overflow: hidden;
+    font-size: 12px;
+    color: var(--qlik-gray);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.add-user-persona-add {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    height: 30px;
+    padding: 0 12px;
+    border: 1.5px solid var(--qlik-green);
+    border-radius: 999px;
+    background: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: bold;
+    color: var(--qlik-forest-green);
+    cursor: pointer;
+}
+
+.add-user-persona-add:hover:not(:disabled) {
+    background: var(--qlik-green);
+    color: #fff;
+}
+
+.add-user-persona-add:disabled {
+    border-color: var(--qlik-pebble);
+    color: var(--qlik-gray);
+    cursor: default;
+}
+
+.add-user-persona-add .mud-icon-root {
+    width: 16px !important;
+    height: 16px !important;
+    font-size: 16px !important;
+}
+
+.add-user-persona-added,
+.add-user-persona-adding {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: bold;
+    color: var(--qlik-gray);
+}
+
+.add-user-persona-added {
+    color: var(--qlik-forest-green);
 }

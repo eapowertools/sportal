@@ -2,126 +2,305 @@
 @using sportal.Services
 
 @inject IJSRuntime JSRuntime
-@inject JWTService JWTServiceInstance
-@inject UserService UserServiceInstance
-@inject IMatToaster Toaster
+@inject SportalService SportalServiceInstance
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
 
-<MatDialog Id="settingsDialog" @bind-IsOpen="@DialogIsOpen">
-    <MatDialogTitle>QCS Tenant Settings</MatDialogTitle>
-    <MatDialogContent>
-        <p>
-            <MatTextField @bind-Value="@hostname" Label="Hostname" PlaceHolder="name.region.qlikcloud.com" FullWidth="true"></MatTextField>
-        </p>
-        <p>
-            <MatTextField @bind-Value="@webIntegrationID" Label="Web Integration ID" PlaceHolder="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" FullWidth="true"></MatTextField>
-        </p>
-        <br />
-        <p>
-            <MatTextField Id="publicKey" @bind-Value="@PUBLIC_KEY" Label="JWT Certificate" ReadOnly="true" FullWidth="true"></MatTextField>
-            <MatButton Dense="true" OnClick="@CopyToClipboard">Copy to Clipboard</MatButton>
+<MudDialog @bind-Visible="DialogIsOpen" Options="dialogOptions" Class="sp-mud-dialog" aria-labelledby="sp-dialog-title">
+    <DialogContent>
+    <div class="sp-dialog">
+        <header class="sp-dialog-header">
+            <span class="sp-eyebrow">Settings</span>
+            <h2 class="sp-dialog-title" id="sp-dialog-title">Qlik Cloud tenants</h2>
+            <p class="sp-dialog-subtitle">The tenants Sportal can sign your demo users in to.</p>
+        </header>
 
-        </p>
-        <p>
-            <MatStringField @bind-Value="@jwtIssuer" Label="JWT Issuer" PlaceHolder="name.region.qlikcloud.com" FullWidth="true"></MatStringField>
-        </p>
-        <p>
-            <MatStringField @bind-Value="@jwtKeyID" Label="JWT Key ID" PlaceHolder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" FullWidth="true"></MatStringField>
-        </p>
+        <div class="sp-dialog-body">
+            <section class="sp-section">
+                <div class="sp-section-heading">
+                    <h3>Connected tenants</h3>
+                    <span class="sp-count">@(tenants?.Length ?? 0)</span>
+                </div>
 
+                @if ((tenants == null || tenants.Length == 0) && addingTenant == null)
+                {
+                    <div class="sp-empty">
+                        <MudIcon Icon="@Icons.Material.Outlined.CloudOff" />
+                        <p><strong>No tenants yet</strong></p>
+                        <p>Add a tenant below to start impersonating users.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="sp-table-wrap">
+                        <table class="sp-table">
+                            <thead>
+                                <tr>
+                                    <th>Hostname</th>
+                                    <th>API key</th>
+                                    <th class="sp-actions"><span class="sp-visually-hidden">Actions</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var tenant in tenants)
+                                {
+                                    bool isDeleting = deletingTenants.Contains(tenant.Hostname) || SportalServiceInstance.IsDeleting(tenant.Hostname);
+                                    bool isConfirming = !isDeleting && string.Equals(confirmingDelete, tenant.Hostname, StringComparison.OrdinalIgnoreCase);
+                                    <tr class="@(isDeleting ? "sp-row-busy" : isConfirming ? "sp-row-confirm" : null)">
+                                        <td class="sp-host">
+                                            <span class="sp-dot"></span>@tenant.Hostname
+                                        </td>
+                                        <td class="sp-key">@MaskKey(tenant.ApiKey)</td>
+                                        <td class="sp-actions">
+                                            @if (GlobalSettings.ENABLE_CERTIFICATE_EXPORT && !isConfirming)
+                                            {
+                                                <button class="sp-icon-btn" title="Export certificate" disabled="@isDeleting" @onclick="@(() => DownloadCertificate(tenant.Hostname))">
+                                                    <MudIcon Icon="@Icons.Material.Outlined.FileDownload" />
+                                                </button>
+                                            }
+                                            @if (isDeleting)
+                                            {
+                                                <span class="sp-icon-btn sp-icon-btn-busy" role="status" title="Deleting…">
+                                                    <span class="sp-spinner"></span>
+                                                    <span class="sp-visually-hidden">Deleting @tenant.Hostname</span>
+                                                </span>
+                                            }
+                                            else if (isConfirming)
+                                            {
+                                                <span class="sp-confirm" role="group" aria-label="Confirm delete of @tenant.Hostname">
+                                                    <span class="sp-confirm-text">Delete?</span>
+                                                    <button class="sp-btn-sm sp-btn-ghost" @onclick="CancelDelete">Cancel</button>
+                                                    <button class="sp-btn-sm sp-btn-danger" @onclick="@(() => DeleteTenant(tenant.Hostname))">Delete</button>
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <button class="sp-icon-btn sp-icon-btn-danger" title="Delete tenant" aria-label="Delete @tenant.Hostname" @onclick="@(() => AskToDelete(tenant.Hostname))">
+                                                    <MudIcon Icon="@Icons.Material.Outlined.Delete" />
+                                                </button>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                                @if (addingTenant != null)
+                                {
+                                    <tr class="sp-row-busy">
+                                        <td class="sp-host">
+                                            <span class="sp-dot"></span>@addingTenant
+                                        </td>
+                                        <td class="sp-key">Setting up…</td>
+                                        <td class="sp-actions">
+                                            <span class="sp-icon-btn sp-icon-btn-busy" role="status" title="Setting up…">
+                                                <span class="sp-spinner"></span>
+                                                <span class="sp-visually-hidden">Setting up @addingTenant</span>
+                                            </span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
 
-    </MatDialogContent>
-    <MatDialogActions>
-        @if (GlobalSettings.ENABLE_CERTIFICATE_EXPORT)
-        {
-            <MatButton Id="exportCertificateButton" @onclick="DownloadCertificate">Export Certificate</MatButton>
-        }
-        <MatButton Id="refreshUsersButton" OnClick="@RefreshUsers">Refresh Users</MatButton>
+            <section class="sp-section sp-add">
+                <h3>Add a tenant</h3>
+                <div class="sp-form">
+                    <label class="sp-field">
+                        <span>Hostname</span>
+                        <input type="text" placeholder="yourtenant.us.qlikcloud.com" disabled="@(addingTenant != null)" class="@(ShowHostnameError ? "sp-input-invalid" : null)" aria-invalid="@(ShowHostnameError ? "true" : "false")" aria-describedby="sp-hostname-error" @bind="hostname" @bind:event="oninput" @onfocusout="@(() => hostnameTouched = true)" />
+                    </label>
+                    <label class="sp-field">
+                        <span>API key</span>
+                        <input type="password" placeholder="Paste an API key" autocomplete="off" disabled="@(addingTenant != null)" @bind="apiKey" @bind:event="oninput" />
+                    </label>
+                    @if (addingTenant != null)
+                    {
+                        <button class="sp-btn sp-btn-primary sp-btn-busy" disabled>
+                            <span class="sp-spinner"></span>Setting up…
+                        </button>
+                    }
+                    else
+                    {
+                        <button class="sp-btn sp-btn-primary" disabled="@(!CanAddTenant)" @onclick="AddTenant">
+                            <MudIcon Icon="@Icons.Material.Filled.Add" />Add tenant
+                        </button>
+                    }
+                </div>
+                @if (ShowHostnameError)
+                {
+                    <p class="sp-form-error" id="sp-hostname-error" role="alert">The hostname must be @SportalService.TENANT_HOSTNAME_FORMAT.</p>
+                }
+            </section>
+        </div>
 
-        <MatButton OnClick="@(e => { dialogIsOpen = false; })">Cancel</MatButton>
-        <MatButton OnClick="@SaveClick">Save</MatButton>
-    </MatDialogActions>
-</MatDialog>
+        <footer class="sp-dialog-footer">
+            
+            <span class="sp-spacer"></span>
+            <button class="sp-btn sp-btn-dark" @onclick="@(e => { DialogIsOpen = false; })">Close</button>
+        </footer>
+    </div>
+    </DialogContent>
+</MudDialog>
 
-<MatIconButton Id="settingsButton" Icon="settings" OnClick="@OpenDialog" Raised="true"></MatIconButton>
+<MudFab id="settingsButton" Class="settings-fab" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.Settings" aria-label="Open settings" OnClick="@OpenDialog" />
 
 @code
-        {
-    TenantData tenantData;
-    string hostname;
-    string webIntegrationID;
-    string jwtIssuer;
-    string jwtKeyID;
+{
 
-    string PUBLIC_KEY;
-    private bool dialogIsOpen;
-    bool DialogIsOpen
+    TenantData[] tenants;
+
+    private readonly DialogOptions dialogOptions = new DialogOptions()
     {
-        get { return dialogIsOpen; }
-        set
-        {
-            if (value == false)
-            {
-                hostname = tenantData.Hostname;
-                webIntegrationID = tenantData.WebIntegrationID;
-                jwtIssuer = tenantData.Issuer;
-                jwtKeyID = tenantData.KeyID;
-            }
-            dialogIsOpen = value;
-        }
-    }
+        NoHeader = true,
+        MaxWidth = MaxWidth.Medium,
+        FullWidth = true,
+        CloseOnEscapeKey = true,
+        BackdropClick = true,
+    };
+
+    // Hostnames whose delete is still running; drives the per-row spinner.
+    readonly HashSet<string> deletingTenants = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    // Hostname being set up by this dialog's Add button, if any; shown as a pending row.
+    string addingTenant;
+
+    // Hostname whose row is showing the "Delete this tenant?" confirmation, if any.
+    string confirmingDelete;
+
+    string hostname;
+    // Set once the hostname field loses focus, so the format error doesn't show while typing.
+    bool hostnameTouched;
+    string apiKey;
+
+    bool DialogIsOpen;
 
     protected override async Task OnInitializedAsync()
     {
-        tenantData = await JWTServiceInstance.GetTenantDataAsync();
-        PUBLIC_KEY = await JWTServiceInstance.GetPublicKey();
-        PUBLIC_KEY = "-----BEGIN CERTIFICATE-----" + PUBLIC_KEY + "-----END CERTIFICATE-----";
-
-        hostname = tenantData.Hostname;
-        webIntegrationID = tenantData.WebIntegrationID;
-        jwtIssuer = tenantData.Issuer;
-        jwtKeyID = tenantData.KeyID;
+        tenants = await SportalServiceInstance.GetTenantDataAsync();
     }
 
     private void OpenDialog()
     {
-        dialogIsOpen = true;
+        DialogIsOpen = true;
     }
 
-    private void SaveClick()
+    // Lets other components open the dialog (e.g. the "Add a tenant" button on the setup screen).
+    public void Open()
     {
-        tenantData.Hostname = hostname;
-        tenantData.WebIntegrationID = webIntegrationID;
-        tenantData.Issuer = jwtIssuer;
-        tenantData.KeyID = jwtKeyID;
-        dialogIsOpen = false;
-        JWTServiceInstance.SaveUpdatedTenantData(hostname, webIntegrationID, jwtIssuer, jwtKeyID);
+        DialogIsOpen = true;
+        StateHasChanged();
     }
 
-    private async void RefreshUsers()
+    private async Task DownloadCertificate(string tenantHostname)
     {
-        UserServiceInstance.RefreshUsers();
-
-        await JSRuntime.InvokeAsync<string>("blazorExtensions.Refresh");
-    }
-
-    private async Task DownloadCertificate()
-    {
-        var fileStream = JWTServiceInstance.GetCertificateFilestream();
-        var fileName = "sportalCertificate.pfx";
-
-        using var streamRef = new DotNetStreamReference(stream: fileStream);
-
-        await JSRuntime.InvokeVoidAsync("blazorExtensions.DownloadFileFromStream", fileName, streamRef);
-    }
-
-    private async Task CopyToClipboard()
-    {
-        bool didCopy = await JSRuntime.InvokeAsync<bool>("blazorExtensions.CopyToClipboard");
-        if (!didCopy)
+        try
         {
-            Toaster.Add("'Copy to Clipboard' failed. This is unsupported in Safari. Use another browser or manually copy the text.", MatToastType.Danger);
+            var fileStream = SportalServiceInstance.GetCertificateFilestream(tenantHostname);
+            var fileName = $"sportal-{tenantHostname.Replace(':', '_')}.pfx";
+
+            using var streamRef = new DotNetStreamReference(stream: fileStream);
+
+            await JSRuntime.InvokeVoidAsync("blazorExtensions.DownloadFileFromStream", fileName, streamRef);
+        }
+        catch (Exception ex)
+        {
+            Notify("Couldn't export certificate", ex.Message, Severity.Error);
+        }
+    }
+
+    // Snackbar with a bold title line above the message.
+    private void Notify(string title, string message, Severity severity) =>
+        Snackbar.Add(builder =>
+        {
+            builder.OpenElement(0, "strong");
+            builder.AddContent(1, title);
+            builder.CloseElement();
+            builder.OpenElement(2, "div");
+            builder.AddContent(3, message);
+            builder.CloseElement();
+        }, severity);
+
+    private bool CanAddTenant =>
+        addingTenant == null && SportalService.IsValidTenantHostname(hostname?.Trim()) && !string.IsNullOrWhiteSpace(apiKey);
+
+    private bool ShowHostnameError =>
+        hostnameTouched && !string.IsNullOrWhiteSpace(hostname) && !SportalService.IsValidTenantHostname(hostname.Trim());
+
+    private static string MaskKey(string key)
+    {
+        if (string.IsNullOrEmpty(key))
+            return "—";
+        return key.Length <= 4 ? "••••" : "•••• •••• " + key[^4..];
+    }
+
+    private async Task AddTenant()
+    {
+        if (!CanAddTenant)
+            return;
+
+        hostname = hostname.Trim();
+        addingTenant = hostname.ToLower();
+
+        // Yield so Blazor renders the pending row and spinner before the (possibly slow) setup starts.
+        await Task.Yield();
+
+        try
+        {
+            // The address this browser uses to reach Sportal, e.g. http://localhost:8080; the web integration allows it.
+            string sportalOrigin = new Uri(Navigation.BaseUri).GetLeftPart(UriPartial.Authority);
+            TenantData added = await SportalServiceInstance.AddNewTenantAsync(hostname, apiKey, sportalOrigin);
+            tenants = await SportalServiceInstance.GetTenantDataAsync();
+            if (added.Users != null)
+            {
+                Notify("Tenant added", $"Added {added.Hostname} with {added.Users.Length} {(added.Users.Length == 1 ? "user" : "users")}", Severity.Success);
+            }
+            else
+            {
+                Notify("Tenant added", $"Added {added.Hostname}, but couldn't load its users. Sportal will try again the next time it starts.", Severity.Warning);
+            }
+            hostname = string.Empty;
+            hostnameTouched = false;
+            apiKey = string.Empty;
+        }
+        catch (Exception ex)
+        {
+            // Inputs keep their values so the add can be retried.
+            Notify("Couldn't add tenant", ex.Message, Severity.Error);
+        }
+        finally
+        {
+            addingTenant = null;
+        }
+    }
+
+    private void AskToDelete(string tenantHostname) => confirmingDelete = tenantHostname;
+
+    private void CancelDelete() => confirmingDelete = null;
+
+    private async Task DeleteTenant(string tenantHostname)
+    {
+        confirmingDelete = null;
+        if (!deletingTenants.Add(tenantHostname))
+            return; // already deleting
+
+        // Render the spinner before the (possibly slow) delete starts.
+        StateHasChanged();
+        await Task.Yield();
+
+        try
+        {
+            await SportalServiceInstance.DeleteTenantAsync(tenantHostname);
+            tenants = await SportalServiceInstance.GetTenantDataAsync();
+            Notify("Tenant deleted", $"Removed {tenantHostname}", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Notify("Couldn't delete tenant", ex.Message, Severity.Error);
+        }
+        finally
+        {
+            deletingTenants.Remove(tenantHostname);
         }
     }
 }
-
-

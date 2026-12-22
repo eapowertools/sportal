@@ -1,22 +1,93 @@
 ﻿@inherits LayoutComponentBase
-<MatThemeProvider Theme="@theme1">
+@implements IDisposable
+@using sportal.Data
+@using sportal.Services
+@inject SportalService SportalServiceInstance
 
-    <div id="mainLayoutMaxWidth" class="center">
-        <PageHeader />
+<MudThemeProvider Theme="@theme" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
 
-        <UserTiles />
+<div id="mainLayoutMaxWidth" class="center">
+    <PageHeader Tenants="@tenants" SelectedTenant="@selectedTenant" SelectedTenantChanged="@SelectTenant" OnAddTenant="@OpenSettings" />
 
-        <PageFooter />
-    </div>
-    @if (!GlobalSettings.HIDE_SETTINGS)
+    <UserTiles Tenant="@selectedTenant" />
+
+    <PageFooter />
+</div>
+@if (!GlobalSettings.HIDE_SETTINGS)
+{
+    <SettingsDialog @ref="settingsDialog" />
+}
+
+@code {
+    // Every tenant, and the one whose users are shown and signed in to. The selection is kept by
+    // hostname, so it survives the tenant list being reloaded when tenants change.
+    private TenantData[] tenants = new TenantData[0];
+    private TenantData selectedTenant;
+    private string selectedHostname;
+
+    private SettingsDialog settingsDialog;
+
+    private void OpenSettings()
     {
-<SettingsDialog />}
-</MatThemeProvider>
+        settingsDialog?.Open();
+    }
 
-@code
-        { MatTheme theme1 = new MatTheme()
+    protected override async Task OnInitializedAsync()
     {
-        Primary = "#244b5a",
-        Secondary = "#870064",
+        SportalServiceInstance.TenantsChanged += OnTenantsChanged;
+        await LoadTenantsAsync();
+    }
 
-    }; }
+    private async Task LoadTenantsAsync()
+    {
+        tenants = await SportalServiceInstance.GetTenantDataAsync();
+        // Keep the current tenant if it still exists; otherwise fall back to the first one.
+        selectedTenant = tenants.FirstOrDefault(t => string.Equals(t.Hostname, selectedHostname, StringComparison.OrdinalIgnoreCase))
+            ?? tenants.FirstOrDefault();
+        selectedHostname = selectedTenant?.Hostname;
+    }
+
+    private void SelectTenant(TenantData tenant)
+    {
+        selectedTenant = tenant;
+        selectedHostname = tenant?.Hostname;
+    }
+
+    // Users finished loading, or a tenant was added or deleted (possibly from another browser).
+    private void OnTenantsChanged()
+    {
+        _ = InvokeAsync(async () =>
+        {
+            await LoadTenantsAsync();
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose()
+    {
+        SportalServiceInstance.TenantsChanged -= OnTenantsChanged;
+    }
+
+    private static readonly string[] InterFontFamily = { "Inter", "system-ui", "sans-serif" };
+
+    private readonly MudTheme theme = new MudTheme()
+    {
+        PaletteLight = new PaletteLight()
+        {
+            // Qlik brand palette; keep in step with the variables at the top of style.css.
+            Primary = "#19426C",        // Qlik Deep Blue
+            Secondary = "#94579C",      // Qlik Dusty Plum
+            Success = "#009845",        // Qlik Green
+            TextPrimary = "#36383C",    // Charcoal
+            TextSecondary = "#54565A",  // Qlik Gray
+            Background = "#F6F7F8",     // Light Stone
+        },
+        Typography = new Typography()
+        {
+            Default = new DefaultTypography() { FontFamily = InterFontFamily },
+        },
+    };
+}

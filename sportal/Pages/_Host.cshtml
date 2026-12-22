@@ -12,6 +12,7 @@
     <title>Qlik Sportal</title>
     <base href="~/" />
 
+    <link href="_content/MudBlazor/MudBlazor.min.css" rel="stylesheet" />
     @Html.EmbeddedBlazorContent()
 </head>
 <body>
@@ -19,12 +20,36 @@
         <component type="typeof(App)" render-mode="ServerPrerendered" />
     </app>
 
-    <script src="_framework/blazor.server.js"></script>
+    <!-- Replaces Blazor's built-in "Rejoining the server..." message. Blazor finds this element by id and
+         adds components-reconnect-show / -retrying / -failed / -rejected classes to it; style.css shows it. -->
+    <div id="components-reconnect-modal" class="sp-reconnect" role="alertdialog" aria-labelledby="sp-reconnect-title">
+        <div class="sp-reconnect-box">
+            <div class="sp-reconnect-spinner" aria-hidden="true"></div>
+            <h2 id="sp-reconnect-title">Cannot connect to Sportal</h2>
+            <p class="sp-reconnect-waiting">Trying again&hellip;</p>
+            <p class="sp-reconnect-gone">Make sure Sportal is running, then reload the page.</p>
+            <button type="button" class="sp-btn sp-btn-primary" onclick="location.reload()">Reload</button>
+        </div>
+    </div>
 
-    <!-- Materialize Initializers-->
+    <script src="_framework/blazor.server.js"></script>
+    <script src="_content/MudBlazor/MudBlazor.min.js"></script>
+
+    <!-- "rejected" means Sportal is reachable again but has restarted and lost this page's session.
+         Blazor's built-in message reloads the page then; do the same for the custom one above. -->
+    <script>
+        new MutationObserver(function () {
+            if (document.getElementById("components-reconnect-modal").classList.contains("components-reconnect-rejected")) {
+                location.reload();
+            }
+        }).observe(document.getElementById("components-reconnect-modal"), { attributes: true, attributeFilter: ["class"] });
+    </script>
+
     <script>window.blazorExtensions = {
-            JWTLogin: function (hostname, webIntegrationID, jwtToken) {
-                return fetch("https://" + hostname + "/login/jwt-session?qlik-web-integration-id=" + webIntegrationID, {
+            // Starts a Qlik session for the JWT's user, then opens the tenant in a new tab.
+            // Returns "" on success, otherwise the HTTP status and whatever reason Qlik gave.
+            JWTLogin: async function (hostname, webIntegrationID, jwtToken) {
+                const response = await fetch("https://" + hostname + "/login/jwt-session?qlik-web-integration-id=" + webIntegrationID, {
                     method: 'POST',
                     credentials: 'include',
                     mode: 'cors',
@@ -32,25 +57,22 @@
                         'Content-Type': 'application/json',
                         'Authorization': 'Bearer ' + jwtToken,
                         'qlik-web-integration-id': webIntegrationID
-                    },
-                    rejectUnauthorized: false
-                }).then(function () {
-                    window.open("https://" + hostname + "/", "_blank");
+                    }
                 });
-            },
-            CopyToClipboard: function () {
-                var copyText = document.getElementById("publicKey");
-
-                /* Select the text field */
-                copyText.select();
-                copyText.setSelectionRange(0, 99999); /*For mobile devices*/
-
-                /* Copy the text inside the text field */
-                var success = document.execCommand("copy");
-                return success;
-            },
-            Refresh: function () {
-                location.reload();
+                if (!response.ok) {
+                    const text = await response.text();
+                    console.error("Qlik /login/jwt-session answered " + response.status + ":", text);
+                    let detail = "";
+                    try {
+                        const error = (JSON.parse(text).errors || [])[0] || {};
+                        detail = [error.title, error.detail, error.code].filter(Boolean).join(" - ");
+                    } catch (e) {
+                        detail = text.substring(0, 300);
+                    }
+                    return response.status + " " + response.statusText + (detail ? ": " + detail : "");
+                }
+                window.open("https://" + hostname + "/", "_blank");
+                return "";
             },
             DownloadFileFromStream: async function (fileName, contentStreamReference) {
                 const arrayBuffer = await contentStreamReference.arrayBuffer();
@@ -62,6 +84,59 @@
                 anchorElement.click();
                 anchorElement.remove();
                 URL.revokeObjectURL(url);
+            },
+            // Shows as many of each user's group chips as fit on one line, and folds the rest into the "+N" chip.
+            // Called after every render of the user list, and again whenever a user's row changes width.
+            // Only data-* and title attributes are changed, which Blazor doesn't manage, so its rendering isn't disturbed.
+            FitUserGroups: function () {
+                const fitOne = function (container) {
+                    const chips = Array.from(container.querySelectorAll(".user-group:not(.user-group-more)"));
+                    const more = container.querySelector(".user-group-more");
+                    if (!more) {
+                        return;
+                    }
+                    chips.forEach(function (chip) { chip.removeAttribute("data-overflow"); });
+                    more.removeAttribute("data-overflow");
+                    more.setAttribute("data-count", "+" + chips.length);
+
+                    const width = container.clientWidth;
+                    const start = container.getBoundingClientRect().left;
+                    const moreWidth = more.getBoundingClientRect().width + 4;
+                    const right = function (chip) { return chip.getBoundingClientRect().right - start; };
+
+                    // How many chips fit: all of them if they fit as they are, otherwise as many as leave room for "+N".
+                    let shown = chips.length;
+                    if (chips.length > 0 && right(chips[chips.length - 1]) > width) {
+                        shown = 0;
+                        while (shown < chips.length && right(chips[shown]) <= width - moreWidth) {
+                            shown++;
+                        }
+                        // Always show at least one; a long first name is cut off with "…" instead.
+                        shown = Math.max(shown, 1);
+                    }
+
+                    const hidden = chips.slice(shown);
+                    hidden.forEach(function (chip) { chip.setAttribute("data-overflow", ""); });
+                    if (hidden.length === 0) {
+                        more.setAttribute("data-overflow", "");
+                    } else {
+                        more.setAttribute("data-count", "+" + hidden.length);
+                        more.setAttribute("title", hidden.map(function (chip) { return chip.getAttribute("title"); }).join("\n"));
+                    }
+                };
+
+                const containers = document.querySelectorAll(".user-groups");
+                if (!window.sportalGroupsObserver) {
+                    window.sportalGroupsObserver = new ResizeObserver(function (entries) {
+                        entries.forEach(function (entry) { fitOne(entry.target); });
+                    });
+                }
+                // Rows come and go as the list is filtered, so watch only the ones on the page now.
+                window.sportalGroupsObserver.disconnect();
+                containers.forEach(function (container) {
+                    window.sportalGroupsObserver.observe(container);
+                    fitOne(container);
+                });
             }
         }</script>
 </body>

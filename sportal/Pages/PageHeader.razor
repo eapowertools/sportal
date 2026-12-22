@@ -1,28 +1,63 @@
-﻿@using sportal.Services
-@inject UserService UserServiceInstance
+﻿@using sportal.Data
 
 
 <div id="titleHeader">
-    <MatHeadline3 class="textCenter qlik-green-text">Sportal</MatHeadline3>
+    <MudText Typo="Typo.h3" Class="textCenter qlik-green-text app-title">Sportal</MudText>
 </div>
 <div id="captionHeader">
-    <MatHeadline6 class="textCenter">An impersonation portal for Qlik Sense® Enterprise SaaS</MatHeadline6>
+    <MudText Typo="Typo.h6" Class="textCenter">An impersonation portal for Qlik Sense® Enterprise SaaS</MudText>
 </div>
 
-<div id="groupContainer" class="qlik-tanzanite">
-
-    <MatHeadline6 id="groupHeader" class="textCenter white-text">Groups</MatHeadline6>
-    <div class="parentChipGroup">
-
-        @foreach (string group in chipGroups)
+@if (Tenants.Length == 0)
+{
+    <section class="setup-card" aria-labelledby="setup-title">
+        <div class="setup-icon" aria-hidden="true">
+            <MudIcon Icon="@Icons.Material.Outlined.AddLink" />
+        </div>
+        <span class="sp-eyebrow">Getting started</span>
+        <h2 class="setup-title" id="setup-title">Connect a Qlik Cloud tenant</h2>
+        @if (GlobalSettings.HIDE_SETTINGS)
         {
-<span class="groupChip">@group</span>}
+            <p class="setup-text">Sportal signs demo users in to a Qlik Cloud tenant, but no tenant has been added yet. Ask the person who runs Sportal to add one.</p>
+        }
+        else
+        {
+            <p class="setup-text">Sportal signs demo users in to a Qlik Cloud tenant, but no tenant has been added yet. It only takes a minute:</p>
+            <ol class="setup-steps">
+                <li><span class="setup-step-number">1</span><span>In your tenant, create an <strong>API key</strong> as a Tenant Admin.</span></li>
+                <li><span class="setup-step-number">2</span><span>Click <strong>Add a tenant</strong> below and enter the tenant's hostname (like <code>yourtenant.ca.qlikcloud.com</code>) and the API key.</span></li>
+                <li><span class="setup-step-number">3</span><span>Sportal sets up sign-in on the tenant and shows its users.</span></li>
+            </ol>
+            <button class="sp-btn sp-btn-primary" @onclick="OnAddTenant">
+                <MudIcon Icon="@Icons.Material.Filled.Add" />Add a tenant
+            </button>
+        }
+    </section>
+}
+else
+{
+    <div class="tenant-picker">
+        <MudSelect T="string" Label="Tenant" Variant="Variant.Outlined" Dense="true"
+                   Value="@SelectedTenant?.Hostname" ValueChanged="@OnHostnameChanged"
+                   AnchorOrigin="Origin.BottomCenter" TransformOrigin="Origin.TopCenter">
+            @foreach (TenantData tenant in Tenants)
+            {
+                <MudSelectItem T="string" Value="@tenant.Hostname">@tenant.Hostname</MudSelectItem>
+            }
+        </MudSelect>
     </div>
-</div>
+}
 
-@code{ string[] chipGroups;
+@code{
+    [Parameter] public TenantData[] Tenants { get; set; } = new TenantData[0];
 
-    protected override async Task OnInitializedAsync()
-    {
-        chipGroups = await UserServiceInstance.GetChipGroupsAsync();
-    } }
+    [Parameter] public TenantData SelectedTenant { get; set; }
+
+    [Parameter] public EventCallback<TenantData> SelectedTenantChanged { get; set; }
+
+    // Opens the settings dialog, from the "Add a tenant" button shown when there are no tenants.
+    [Parameter] public EventCallback OnAddTenant { get; set; }
+
+    private Task OnHostnameChanged(string hostname) =>
+        SelectedTenantChanged.InvokeAsync(Tenants.FirstOrDefault(t => t.Hostname == hostname));
+}

@@ -1,68 +1,443 @@
 ﻿@using sportal.Data
 @using sportal.Services
-@using System.Net.Http
-@using System.Net.Http.Headers
 @inject IJSRuntime JSRuntime;
-@inject UserService UserServiceInstance
-@inject JWTService JWTServiceInstance
+@inject SportalService SportalServiceInstance
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
 
 
-<div class="mat-layout-grid">
-    <div class="mat-layout-grid-inner">
+@if (Tenant != null && Tenant.Users == null)
+{
+    <MudText Typo="Typo.body1" Class="tiles-message">
+        @(Tenant.UsersError == null
+            ? "Loading users from " + Tenant.Hostname + "…"
+            : "Couldn't load users from " + Tenant.Hostname + ": " + Tenant.UsersError)
+    </MudText>
+}
+else if (Tenant != null && Tenant.Users.Length == 0)
+{
+    <MudText Typo="Typo.body1" Class="tiles-message">@Tenant.Hostname has no users yet.</MudText>
+    <div class="tiles-message-action">
+        <button class="users-add" @onclick="OpenAddUser">
+            <MudIcon Icon="@Icons.Material.Filled.PersonAdd" aria-hidden="true" />Add user
+        </button>
+    </div>
+}
+else if (Tenant != null)
+{
+    <section class="users-panel" aria-label="Users">
+        <div class="users-toolbar">
+            <div class="users-search">
+                <MudIcon Icon="@Icons.Material.Filled.Search" Class="users-search-icon" aria-hidden="true" />
+                <input type="search" placeholder="Search name, email, subject or group" aria-label="Search users by name, email, subject or group"
+                       @bind="searchText" @bind:event="oninput" />
+            </div>
+            <div class="users-view-toggle" role="group" aria-label="Layout">
+                <button class="@(gridView ? "" : "on")" aria-pressed="@(!gridView)" @onclick="@(() => gridView = false)">
+                    <MudIcon Icon="@Icons.Material.Filled.ViewList" aria-hidden="true" />List
+                </button>
+                <button class="@(gridView ? "on" : "")" aria-pressed="@gridView" @onclick="@(() => gridView = true)">
+                    <MudIcon Icon="@Icons.Material.Filled.GridView" aria-hidden="true" />Grid
+                </button>
+            </div>
+            <button class="users-add" title="@($"Add a user to {Tenant.Hostname}")" aria-label="Add user" @onclick="OpenAddUser">
+                <MudIcon Icon="@Icons.Material.Filled.PersonAdd" aria-hidden="true" /><span class="users-add-text">Add user</span>
+            </button>
+        </div>
 
-        @foreach (User u in _users)
+        @if (allGroups.Count > 0)
         {
+            <div class="groups-box">
+                <div class="groups-box-header">
+                    <span>
+                        <span class="users-label">Groups</span>
+                        @if (selectedGroups.Count > 0)
+                        {
+                            <span class="groups-selected">@selectedGroups.Count selected</span>
+                        }
+                    </span>
+                    <span class="groups-box-links">
+                        @if (groupSearchOpen)
+                        {
+                            <span class="group-search">
+                                <MudIcon Icon="@Icons.Material.Filled.Search" Class="group-search-icon" aria-hidden="true" />
+                                <input type="search" placeholder="Find a group" aria-label="Find a group"
+                                       @ref="groupSearchInput" @bind="groupSearchText" @bind:event="oninput" @onkeydown="OnGroupSearchKeyDown" />
+                                <button class="group-search-close" aria-label="Close group search" title="Close group search" @onclick="CloseGroupSearch">
+                                    <MudIcon Icon="@Icons.Material.Filled.Close" aria-hidden="true" />
+                                </button>
+                            </span>
+                        }
+                        else
+                        {
+                            <button class="group-search-open" aria-label="Find a group" title="Find a group" @onclick="OpenGroupSearch">
+                                <MudIcon Icon="@Icons.Material.Filled.Search" aria-hidden="true" />
+                            </button>
+                        }
+                        @if (selectedGroups.Count > 0)
+                        {
+                            <button class="sp-link" @onclick="@(() => selectedGroups.Clear())">Clear</button>
+                        }
+                        @if (allGroups.Count > COLLAPSED_GROUP_LIMIT && !GroupSearchActive)
+                        {
+                            <button class="sp-link" aria-expanded="@showAllGroups" @onclick="@(() => showAllGroups = !showAllGroups)">
+                                @(showAllGroups ? "Show fewer groups" : "Show all " + allGroups.Count + " groups")
+                            </button>
+                        }
+                    </span>
+                </div>
+                <div class="group-filters @(showAllGroups || GroupSearchActive ? "" : "collapsed")">
+                    @if (GroupSearchActive && !allGroups.Any(MatchesGroupSearch))
+                    {
+                        <span class="groups-none">No groups match "@groupSearchText.Trim()".</span>
+                    }
+                    @foreach (string group in ShownGroups)
+                    {
+                        bool on = selectedGroups.Contains(group);
+                        <button class="group-filter @(on ? "on" : "")" title="@group" aria-pressed="@on" @onclick="@(() => ToggleGroup(group))"><span class="group-filter-text">@group</span></button>
+                    }
+                </div>
+            </div>
+        }
 
-            <MatCard Id="userMatCard" class="qlik-green mat-layout-grid-cell mat-layout-grid-cell-span-3-desktop mat-layout-grid-cell-span-4-tablet mat-layout-grid-cell-span-4-phone">
-                <MatCardContent id="cardBodyContent">
-                    <div class="demo-mat-card-content">
-                        <MatHeadline6 class="demo-mat-card-clean-margin display-name">@u.DisplayName</MatHeadline6>
-                        <MatSubtitle2 class="demo-mat-card-clean-margin">@u.Title</MatSubtitle2>
-                        <img src="@u.Image" alt="" class="circle responsive-img-custom valign">
-                        <div>
-                            <MatBody2 class="demo-mat-card-content demo-mat-card-clean-margin">@u.Biography</MatBody2>
-                            <br>
+        <div class="users-count-row">
+            <span class="users-label">Users</span>
+            <span>@ShownUsers.Count of @Tenant.Users.Length</span>
+        </div>
 
-                            <div class="parentChipGroup">
-
-                                @foreach (string group in u.Groups)
-                                {
-                                    <span class="groupChip">@group</span>}
-                            </div>
+        @if (ShownUsers.Count == 0)
+        {
+            <div class="users-list">
+                <p class="users-empty">No users match. Clear the search or the group filters.</p>
+            </div>
+        }
+        else
+        {
+            <div class="@(gridView ? "users-grid" : "users-list")">
+                @foreach (User u in ShownUsers)
+                {
+                    List<string> groups = SelectedFirst(u.Groups ?? new string[0]).ToList();
+                    <div class="@(gridView ? "user-card" : "user-row")">
+                        <div class="user-avatar" aria-hidden="true">
+                            @if (string.IsNullOrEmpty(u.Image))
+                            {
+                                @Initials(u)
+                            }
+                            else
+                            {
+                                <img src="@u.Image" alt="" />
+                            }
+                        </div>
+                        <div class="user-identity">
+                            <div class="user-name" title="@u.DisplayName">@u.DisplayName</div>
+                            <div class="user-email" title="@u.Email">@u.Email</div>
+                            <div class="user-subject" title="@("Subject: " + u.Subject)">@u.Subject</div>
+                        </div>
+                        <div class="user-groups">
+                            @* Every group is rendered; blazorExtensions.FitUserGroups hides the ones that don't fit
+                               and shows how many in the "+N" chip, whose text and title it sets. *@
+                            @foreach (string group in groups)
+                            {
+                                <span class="user-group @(selectedGroups.Contains(group) ? "hit" : "")" title="@group">@group</span>
+                            }
+                            @if (groups.Count > 0)
+                            {
+                                <span class="user-group user-group-more"></span>
+                            }
+                        </div>
+                        <div class="user-actions @(confirmingDelete == u.Subject ? "confirming" : "")">
+                            @if (deletingUsers.Contains(u.Subject))
+                            {
+                                <span class="user-delete user-delete-busy" role="status" title="Deleting…">
+                                    <span class="sp-spinner"></span>
+                                    <span class="sp-visually-hidden">Deleting @u.DisplayName</span>
+                                </span>
+                            }
+                            else if (confirmingDelete == u.Subject)
+                            {
+                                <span class="user-delete-confirm" role="group" aria-label="@($"Confirm delete of {u.DisplayName}")">
+                                    <span class="user-delete-confirm-text">Delete from Qlik?</span>
+                                    <button class="sp-btn-sm sp-btn-ghost" @onclick="@(() => confirmingDelete = null)">Cancel</button>
+                                    <button class="sp-btn-sm sp-btn-danger" @onclick="@(() => DeleteUser(u))">Delete</button>
+                                </span>
+                            }
+                            else if (u.IsSportalCreated)
+                            {
+                                <button class="user-delete" title="@($"Delete {u.DisplayName}")" aria-label="@($"Delete {u.DisplayName}")" @onclick="@(() => confirmingDelete = u.Subject)">
+                                    <MudIcon Icon="@Icons.Material.Outlined.Delete" aria-hidden="true" />
+                                </button>
+                            }
+                            @if (confirmingDelete != u.Subject)
+                            {
+                                <button class="user-signin" title="@($"Sign in as {u.DisplayName}")" aria-label="@($"Sign in as {u.DisplayName}")" disabled="@deletingUsers.Contains(u.Subject)" @onclick="@(() => LoginButton(u))">
+                                    <MudIcon Icon="@Icons.Material.Filled.ArrowForward" aria-hidden="true" />
+                                </button>
+                            }
                         </div>
                     </div>
-                </MatCardContent>
-                <MatCardActions>
+                }
+            </div>
+        }
+    </section>
+}
 
-                    <MatCardActionIcons>
-                        <MatIconButton Id="loginButton" Icon="@MatIconNames.Arrow_forward" OnClick="@(e => LoginButton(e, u))"></MatIconButton>
-                    </MatCardActionIcons>
-                </MatCardActions>
-            </MatCard>  }
-    </div>
-</div>
+<AddUserDialog @ref="addUserDialog" Tenant="@Tenant" KnownGroups="@allGroups" />
 
-@code { private User[] _users;
+@code {
+    // The tenant whose users are shown, and that the login buttons sign in to.
+    [Parameter] public TenantData Tenant { get; set; }
 
-    protected override async Task OnInitializedAsync()
+    // With more groups than this, the filter row starts collapsed to one line.
+    private const int COLLAPSED_GROUP_LIMIT = 6;
+
+    private string searchText = "";
+
+    private AddUserDialog addUserDialog;
+
+    // Subject of the user whose row is asking "Delete from Qlik?", if any.
+    private string confirmingDelete;
+
+    // Subjects of users being deleted; their rows show a spinner.
+    private readonly HashSet<string> deletingUsers = new HashSet<string>();
+
+    private async Task OpenAddUser()
     {
-        _users = await UserServiceInstance.GetUserListAsync();
+        if (addUserDialog != null)
+        {
+            await addUserDialog.Open();
+        }
     }
 
-    private async Task LoginButton(MouseEventArgs e, User u)
+    // The group search in the Groups box: narrows the group chips, not the users.
+    private bool groupSearchOpen;
+    private string groupSearchText = "";
+    private ElementReference groupSearchInput;
+    private bool focusGroupSearch;
+    private bool gridView;
+    private bool showAllGroups;
+    private readonly HashSet<string> selectedGroups = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    // Every group the tenant's users are in, most used first.
+    private List<string> allGroups = new List<string>();
+
+    private string shownHostname;
+    private User[] shownUsers;
+
+    protected override void OnParametersSet()
     {
+        // A different tenant, or its users were reloaded: start over with no filters.
+        if (Tenant?.Hostname != shownHostname)
+        {
+            searchText = "";
+            groupSearchOpen = false;
+            groupSearchText = "";
+            selectedGroups.Clear();
+            showAllGroups = false;
+            confirmingDelete = null;
+        }
+        if (Tenant?.Hostname != shownHostname || Tenant?.Users != shownUsers)
+        {
+            shownHostname = Tenant?.Hostname;
+            shownUsers = Tenant?.Users;
+            allGroups = (shownUsers ?? new User[0])
+                .SelectMany(u => u.Groups ?? new string[0])
+                .GroupBy(g => g, StringComparer.OrdinalIgnoreCase)
+                .OrderByDescending(g => g.Count())
+                .ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+                .Select(g => g.Key)
+                .ToList();
+            selectedGroups.RemoveWhere(g => !allGroups.Contains(g, StringComparer.OrdinalIgnoreCase));
+        }
+    }
+
+    // Users matching the search (name, email, subject or any of their groups) and in every selected group.
+    private List<User> ShownUsers
+    {
+        get
+        {
+            string search = searchText?.Trim() ?? "";
+            return (Tenant?.Users ?? new User[0])
+                .Where(u => search.Length == 0
+                    || (u.DisplayName ?? "").Contains(search, StringComparison.OrdinalIgnoreCase)
+                    || (u.Email ?? "").Contains(search, StringComparison.OrdinalIgnoreCase)
+                    || (u.Subject ?? "").Contains(search, StringComparison.OrdinalIgnoreCase)
+                    || (u.Groups ?? new string[0]).Any(g => g.Contains(search, StringComparison.OrdinalIgnoreCase)))
+                .Where(u => selectedGroups.Count == 0 || selectedGroups.All(sg => (u.Groups ?? new string[0]).Contains(sg, StringComparer.OrdinalIgnoreCase)))
+                .ToList();
+        }
+    }
+
+    private bool GroupSearchActive => groupSearchOpen && !string.IsNullOrWhiteSpace(groupSearchText);
+
+    // While searching groups: the matching groups, plus any selected ones so they can still be turned off.
+    private IEnumerable<string> ShownGroups =>
+        GroupSearchActive
+            ? allGroups.Where(g => MatchesGroupSearch(g) || selectedGroups.Contains(g))
+            : allGroups;
+
+    private bool MatchesGroupSearch(string group) =>
+        group.Contains(groupSearchText.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    private void OpenGroupSearch()
+    {
+        groupSearchOpen = true;
+        focusGroupSearch = true;
+    }
+
+    // The box only exists after the render that opens it, so it's focused here.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusGroupSearch && groupSearchOpen)
+        {
+            focusGroupSearch = false;
+            await groupSearchInput.FocusAsync();
+        }
+
+        // Fit each user's group chips to the space their row has, now that the rows are on the page.
+        if (Tenant?.Users?.Length > 0)
+        {
+            try
+            {
+                await JSRuntime.InvokeVoidAsync("blazorExtensions.FitUserGroups");
+            }
+            catch (JSDisconnectedException)
+            {
+                // The browser went away mid-render; nothing to fit.
+            }
+        }
+    }
+
+    private void CloseGroupSearch()
+    {
+        groupSearchOpen = false;
+        groupSearchText = "";
+    }
+
+    private void OnGroupSearchKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            CloseGroupSearch();
+        }
+    }
+
+    private void ToggleGroup(string group)
+    {
+        if (!selectedGroups.Remove(group))
+        {
+            selectedGroups.Add(group);
+        }
+    }
+
+    // Selected groups first, so a user's matching groups aren't hidden behind "+N".
+    private IEnumerable<string> SelectedFirst(IEnumerable<string> groups) =>
+        groups.OrderByDescending(g => selectedGroups.Contains(g));
+
+    private static string Initials(User u)
+    {
+        string name = string.IsNullOrWhiteSpace(u.DisplayName) ? u.Email ?? "" : u.DisplayName;
+        string[] parts = name.Split(new[] { ' ', '.', '@', '_', '-' }, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0)
+        {
+            return "?";
+        }
+        string initials = parts.Length == 1 ? parts[0].Substring(0, 1) : parts[0].Substring(0, 1) + parts[parts.Length - 1].Substring(0, 1);
+        return initials.ToUpperInvariant();
+    }
+
+    private async Task LoginButton(User u)
+    {
+        if (Tenant == null)
+        {
+            return;
+        }
+
+        string tenantHostname = Tenant.Hostname;
+        LoginObject lo = null;
         try
         {
             // get JWT token
-            LoginObject lo = await JWTServiceInstance.GetLoginObjectAsync(u);
+            lo = await SportalServiceInstance.GetLoginObjectAsync(tenantHostname, u);
 
-            // make call to login
-            await JSRuntime.InvokeAsync<string>("blazorExtensions.JWTLogin", lo.Hostname, lo.WebIntegrationID, lo.JWTToken);
+            // make call to login; returns "" on success, otherwise Qlik's status and reason
+            string error = await JSRuntime.InvokeAsync<string>("blazorExtensions.JWTLogin", lo.Hostname, lo.WebIntegrationID, lo.JWTToken);
+            if (!string.IsNullOrEmpty(error))
+            {
+                Console.WriteLine("Login failed for " + u.DisplayName + " (" + u.Subject + ") on " + tenantHostname + ": Qlik answered " + error);
+                await ExplainLoginFailureAsync(u, tenantHostname, lo, "Qlik answered " + error + ".");
+            }
         }
-        catch
+        catch (JSException ex)
         {
-            Console.WriteLine("Login failed. Please validate that Sportal has been configured correctly.");
+            // fetch() itself failed: usually the browser blocked the call because this page's address
+            // isn't an allowed origin of the tenant's web integration.
+            Console.WriteLine("Login failed for " + u.DisplayName + " on " + tenantHostname + ": " + ex.Message);
+            await ExplainLoginFailureAsync(u, tenantHostname, lo, "The browser couldn't reach " + tenantHostname + ".");
         }
-    }}
+        catch (Exception ex)
+        {
+            Console.WriteLine("Login failed for " + u.DisplayName + " on " + tenantHostname + ": " + ex.Message);
+            Notify("Couldn't sign in as " + u.DisplayName, ex.Message, Severity.Error);
+        }
+    }
 
+    private async Task DeleteUser(User u)
+    {
+        if (Tenant == null)
+        {
+            return;
+        }
+        string tenantHostname = Tenant.Hostname;
+        confirmingDelete = null;
+        deletingUsers.Add(u.Subject);
+        try
+        {
+            await SportalServiceInstance.DeleteUserAsync(tenantHostname, u.Subject);
+            Notify("User deleted", $"{u.DisplayName} was deleted from {tenantHostname}.", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Couldn't delete " + u.Subject + " from " + tenantHostname + ": " + ex.Message);
+            string message = ex is HttpRequestException || ex is TaskCanceledException
+                ? "Sportal couldn't reach " + tenantHostname + ". Check the connection and try again."
+                : ex.Message;
+            Notify("Couldn't delete " + u.DisplayName, message, Severity.Error, stayOpen: true);
+        }
+        finally
+        {
+            deletingUsers.Remove(u.Subject);
+        }
+    }
 
+    // Asks SportalService what might be wrong, and shows its findings under what Qlik or the browser said.
+    private async Task ExplainLoginFailureAsync(User u, string tenantHostname, LoginObject lo, string whatHappened)
+    {
+        List<string> problems = new List<string>();
+        if (lo != null)
+        {
+            string pageOrigin = new Uri(Navigation.BaseUri).GetLeftPart(UriPartial.Authority);
+            problems = await SportalServiceInstance.DiagnoseSignInAsync(tenantHostname, pageOrigin, lo.JWTToken);
+        }
+
+        string message = problems.Count == 0
+            ? whatHappened + " Sportal checked its clock, this page's address, and the tenant's web integration and JWT identity provider, and found nothing wrong. Full details are in Sportal's console window."
+            : whatHappened + " Likely cause: " + string.Join(" Also: ", problems);
+        Notify("Couldn't sign in as " + u.DisplayName, message, Severity.Error, stayOpen: true);
+    }
+
+    // Snackbar with a bold title line above the message.
+    private void Notify(string title, string message, Severity severity, bool stayOpen = false) =>
+        Snackbar.Add(builder =>
+        {
+            builder.OpenElement(0, "strong");
+            builder.AddContent(1, title);
+            builder.CloseElement();
+            builder.OpenElement(2, "div");
+            builder.AddContent(3, message);
+            builder.CloseElement();
+        }, severity, config =>
+        {
+            config.RequireInteraction = stayOpen;
+            config.ShowCloseIcon = stayOpen;
+        });
+}

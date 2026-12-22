@@ -1,0 +1,477 @@
+@using sportal.Data
+@using sportal.Services
+@inject SportalService SportalServiceInstance
+@inject UserService UserServiceInstance
+@inject ISnackbar Snackbar
+
+@* Adds a user to the tenant: one of the built-in personas, or someone else typed in. Sportal signs them in once from the server,
+   which is how Qlik creates the user with their groups. *@
+<MudDialog @bind-Visible="dialogIsOpen" Options="dialogOptions" Class="sp-mud-dialog sp-mud-dialog-narrow" aria-labelledby="add-user-title">
+    <DialogContent>
+        <div class="sp-dialog">
+            <header class="sp-dialog-header">
+                <span class="sp-eyebrow">Add a user</span>
+                <h2 class="sp-dialog-title" id="add-user-title">New user</h2>
+                <p class="sp-dialog-subtitle">to @Tenant?.Hostname</p>
+                <div class="add-user-tabs" role="tablist" aria-label="Who to add">
+                    <button role="tab" id="add-user-tab-personas" class="add-user-tab @(showPersonas ? "active" : "")" aria-selected="@(showPersonas ? "true" : "false")"
+                            aria-controls="add-user-panel" disabled="@Busy" @onclick="@(() => ShowTab(true))">Personas</button>
+                    <button role="tab" id="add-user-tab-other" class="add-user-tab @(showPersonas ? "" : "active")" aria-selected="@(showPersonas ? "false" : "true")"
+                            aria-controls="add-user-panel" disabled="@Busy" @onclick="@(() => ShowTab(false))">Someone else</button>
+                </div>
+            </header>
+
+            @if (showPersonas)
+            {
+                <div class="sp-dialog-body add-user-personas" id="add-user-panel" role="tabpanel" aria-labelledby="add-user-tab-personas">
+                    @foreach (User persona in personas)
+                    {
+                        bool isAdded = IsOnTenant(persona);
+                        bool isAdding = addingSubject != null && string.Equals(addingSubject, persona.Subject, StringComparison.OrdinalIgnoreCase);
+                        <div class="add-user-persona @(isAdded ? "added" : "")">
+                            <div class="user-avatar" aria-hidden="true">
+                                @if (string.IsNullOrEmpty(persona.Image))
+                                {
+                                    @Initials(persona.DisplayName)
+                                }
+                                else
+                                {
+                                    <img src="@persona.Image" alt="" />
+                                }
+                            </div>
+                            <div class="add-user-persona-text">
+                                <div class="add-user-persona-name">@persona.DisplayName</div>
+                                <div class="add-user-persona-detail" title="@PersonaDetail(persona)">@PersonaDetail(persona)</div>
+                            </div>
+                            @if (isAdded)
+                            {
+                                <span class="add-user-persona-added"><MudIcon Icon="@Icons.Material.Filled.Check" aria-hidden="true" />Added</span>
+                            }
+                            else if (isAdding)
+                            {
+                                <span class="add-user-persona-adding" role="status"><span class="sp-spinner"></span>Adding…</span>
+                            }
+                            else
+                            {
+                                <button class="add-user-persona-add" aria-label="@($"Add {persona.DisplayName}")" disabled="@Busy" @onclick="@(() => AddPersonas(new[] { persona }))">
+                                    <MudIcon Icon="@Icons.Material.Filled.PersonAdd" aria-hidden="true" />Add
+                                </button>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+            <div class="sp-dialog-body add-user-body" id="add-user-panel" role="tabpanel" aria-labelledby="add-user-tab-other">
+                <label class="sp-field">
+                    <span>Name</span>
+                    <input type="text" placeholder="Jesse Paris" autocomplete="off" disabled="@adding" @ref="nameInput" @bind="Name" @bind:event="oninput" />
+                </label>
+                <label class="sp-field">
+                    <span>Email</span>
+                    <input type="email" placeholder="jesse.paris@example.com" autocomplete="off" disabled="@adding" @bind="Email" @bind:event="oninput" />
+                </label>
+                <label class="sp-field">
+                    <span>Subject</span>
+                    <input type="text" class="add-user-subject @(SubjectIsBot ? "sp-input-invalid" : "")" placeholder="sportal\jesse.paris" autocomplete="off" spellcheck="false" disabled="@adding"
+                           aria-invalid="@(SubjectIsBot ? "true" : "false")" @bind="Subject" @bind:event="oninput" />
+                    @if (SubjectIsBot)
+                    {
+                        <span class="add-user-hint add-user-hint-error" role="alert">Subjects starting with qlikbot\ are for Qlik's bot accounts. Choose another.</span>
+                    }
+                    else
+                    {
+                        <span class="add-user-hint">@(subjectEdited ? "" : "Filled in from the email. You can change it.")</span>
+                    }
+                </label>
+
+                <div class="sp-field">
+                    <span id="add-user-groups-label">Groups</span>
+                    <div class="add-user-groups @(adding ? "disabled" : "")">
+                        @foreach (string group in groups)
+                        {
+                            <span class="add-user-group">
+                                <span class="add-user-group-text" title="@group">@group</span>
+                                <button aria-label="@($"Remove {group}")" title="@($"Remove {group}")" disabled="@adding" @onclick="@(() => { groups.Remove(group); })">
+                                    <MudIcon Icon="@Icons.Material.Filled.Close" aria-hidden="true" />
+                                </button>
+                            </span>
+                        }
+                        <input type="text" placeholder="@(groups.Count == 0 ? "Type a group and press Enter" : "Add a group")" aria-labelledby="add-user-groups-label" autocomplete="off"
+                               disabled="@adding" @bind="GroupText" @bind:event="oninput" @onkeydown="OnGroupKeyDown" />
+                    </div>
+                    @if (GroupSuggestions.Count > 0)
+                    {
+                        <div class="add-user-suggestions" aria-label="Groups already in the tenant">
+                            @foreach (string group in GroupSuggestions)
+                            {
+                                <button class="add-user-suggestion" title="@($"Add {group}")" disabled="@adding" @onclick="@(() => AddGroup(group))">
+                                    <MudIcon Icon="@Icons.Material.Filled.Add" aria-hidden="true" />@group
+                                </button>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+            }
+
+            <footer class="sp-dialog-footer">
+                @* In the footer, not the body, so it's never scrolled out of sight. *@
+                @if (error != null)
+                {
+                    <p class="sp-form-error add-user-error" role="alert">@error</p>
+                }
+                else if (showPersonas)
+                {
+                    <span class="add-user-note">@(RemainingPersonas.Count == 0 ? "All the personas are on this tenant." : "Each persona is added with their picture and groups.")</span>
+                }
+                else
+                {
+                    <span class="add-user-note">Sportal signs the user in once so Qlik creates them with these groups.</span>
+                }
+                <span class="sp-spacer"></span>
+                @if (showPersonas)
+                {
+                    @if (RemainingPersonas.Count > 1)
+                    {
+                        <button class="sp-btn sp-btn-ghost-lg" disabled="@Busy" @onclick="@(() => AddPersonas(RemainingPersonas))">
+                            Add all @RemainingPersonas.Count
+                        </button>
+                    }
+                    <button class="sp-btn sp-btn-primary" disabled="@Busy" @onclick="Close">Done</button>
+                }
+                else
+                {
+                <button class="sp-btn sp-btn-ghost-lg" disabled="@adding" @onclick="Close">Cancel</button>
+                @if (adding)
+                {
+                    <button class="sp-btn sp-btn-primary sp-btn-busy" disabled>
+                        <span class="sp-spinner"></span>Adding…
+                    </button>
+                }
+                else
+                {
+                    <button class="sp-btn sp-btn-primary" disabled="@(!CanAdd)" @onclick="AddUser">
+                        <MudIcon Icon="@Icons.Material.Filled.PersonAdd" />Add user
+                    </button>
+                }
+                }
+            </footer>
+        </div>
+    </DialogContent>
+</MudDialog>
+
+@code {
+    // The tenant the user is added to.
+    [Parameter] public TenantData Tenant { get; set; }
+
+    // Groups the tenant's users are already in, most used first; offered as suggestions.
+    [Parameter] public IReadOnlyList<string> KnownGroups { get; set; } = new List<string>();
+
+    private const int MAX_GROUP_SUGGESTIONS = 6;
+
+    // Subjects made from the email start with this.
+    private const string SUBJECT_PREFIX = "sportal\\";
+
+    private readonly DialogOptions dialogOptions = new DialogOptions()
+    {
+        NoHeader = true,
+        MaxWidth = MaxWidth.Small,
+        FullWidth = true,
+        CloseOnEscapeKey = true,
+        BackdropClick = false,
+    };
+
+    private bool dialogIsOpen;
+    private bool adding;
+    // The built-in personas (see UserService), and the one being added, if any.
+    private User[] personas = new User[0];
+    private string addingSubject;
+    private bool showPersonas = true;
+    private string error;
+    private bool focusName;
+    private ElementReference nameInput;
+
+    private string name = "";
+    private string email = "";
+    private string subject = "";
+    // Once the subject is typed in, it's no longer filled in from the email.
+    private bool subjectEdited;
+    private string groupText = "";
+    private readonly List<string> groups = new List<string>();
+
+    // Changing a field clears the last error, which may no longer apply.
+    private string Name
+    {
+        get => name;
+        set
+        {
+            name = value ?? "";
+            error = null;
+        }
+    }
+
+    private string Email
+    {
+        get => email;
+        set
+        {
+            email = value ?? "";
+            error = null;
+            if (!subjectEdited)
+            {
+                subject = SubjectFromEmail(email);
+            }
+        }
+    }
+
+    private string Subject
+    {
+        get => subject;
+        set
+        {
+            subject = value ?? "";
+            subjectEdited = subject.Length > 0;
+            error = null;
+        }
+    }
+
+    // A comma ends a group, as Enter does, so a pasted "Sales, HR" becomes two groups.
+    private string GroupText
+    {
+        get => groupText;
+        set
+        {
+            groupText = value ?? "";
+            if (groupText.Contains(','))
+            {
+                string[] parts = groupText.Split(',');
+                for (int i = 0; i < parts.Length - 1; i++)
+                {
+                    AddGroup(parts[i]);
+                }
+                groupText = parts[^1].TrimStart();
+            }
+        }
+    }
+
+    private static string SubjectFromEmail(string email)
+    {
+        string local = (email ?? "").Split('@')[0].Trim();
+        return local.Length == 0 ? "" : SUBJECT_PREFIX + local.ToLowerInvariant();
+    }
+
+    // Known groups not yet added: the ones matching what's being typed, or the most used ones.
+    private List<string> GroupSuggestions
+    {
+        get
+        {
+            string typed = groupText.Trim();
+            return (KnownGroups ?? new List<string>())
+                .Where(g => !groups.Contains(g, StringComparer.OrdinalIgnoreCase))
+                .Where(g => typed.Length == 0 || g.Contains(typed, StringComparison.OrdinalIgnoreCase))
+                .Take(MAX_GROUP_SUGGESTIONS)
+                .ToList();
+        }
+    }
+
+    private bool CanAdd =>
+        !adding && name.Trim().Length > 0 && IsEmail(email.Trim()) && subject.Trim().Length > 0 && !SubjectIsBot;
+
+    private bool SubjectIsBot => SportalService.IsQlikBotSubject(subject);
+
+    // While a user or persona is being added, nothing else can be started.
+    private bool Busy => adding || addingSubject != null;
+
+    // A persona is on the tenant if it has a user with the same subject (case ignored, as Qlik does).
+    private bool IsOnTenant(User persona) =>
+        (Tenant?.Users ?? new User[0]).Any(u => string.Equals(u.Subject, persona.Subject, StringComparison.OrdinalIgnoreCase));
+
+    private List<User> RemainingPersonas => personas.Where(p => !IsOnTenant(p)).ToList();
+
+    private static string PersonaDetail(User persona)
+    {
+        string groupList = string.Join(", ", persona.Groups ?? new string[0]);
+        return string.IsNullOrEmpty(persona.Title) ? groupList
+            : groupList.Length == 0 ? persona.Title
+            : persona.Title + " · " + groupList;
+    }
+
+    private static string Initials(string displayName)
+    {
+        string[] parts = (displayName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length == 0 ? "?" : (parts[0][..1] + (parts.Length > 1 ? parts[^1][..1] : "")).ToUpperInvariant();
+    }
+
+    private void ShowTab(bool personasTab)
+    {
+        showPersonas = personasTab;
+        error = null;
+        focusName = !personasTab;
+    }
+
+    private static bool IsEmail(string value)
+    {
+        int at = value.IndexOf('@');
+        return at > 0 && at < value.Length - 1 && value.IndexOf('@', at + 1) < 0 && !value.Contains(' ');
+    }
+
+    // Opens the dialog on the personas, or on an empty form if they're all on the tenant already.
+    public async Task Open()
+    {
+        personas = await UserServiceInstance.GetUserListAsync();
+        addingSubject = null;
+        showPersonas = RemainingPersonas.Count > 0;
+        name = "";
+        email = "";
+        subject = "";
+        subjectEdited = false;
+        groupText = "";
+        groups.Clear();
+        error = null;
+        adding = false;
+        dialogIsOpen = true;
+        focusName = !showPersonas;
+        StateHasChanged();
+    }
+
+    private void Close()
+    {
+        dialogIsOpen = false;
+    }
+
+    // Adds the personas one at a time, keeping the dialog open. Stops at the first one Qlik doesn't take.
+    private async Task AddPersonas(IEnumerable<User> toAdd)
+    {
+        if (Busy || Tenant == null)
+        {
+            return;
+        }
+        error = null;
+        List<User> added = new List<User>();
+        foreach (User persona in toAdd.ToList())
+        {
+            if (IsOnTenant(persona))
+            {
+                continue;
+            }
+            addingSubject = persona.Subject;
+            StateHasChanged();
+            try
+            {
+                added.Add(await SportalServiceInstance.AddUserAsync(Tenant.Hostname, persona.DisplayName, persona.Email, persona.Subject, persona.Groups ?? new string[0]));
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine("Couldn't add persona " + persona.Subject + " to " + Tenant.Hostname + ": " + e.Message);
+                error = "Couldn't add " + persona.DisplayName + ". " + (e is HttpRequestException || e is TaskCanceledException
+                    ? "Sportal couldn't reach " + Tenant.Hostname + ". Check the connection and try again."
+                    : e.Message);
+                break;
+            }
+            finally
+            {
+                addingSubject = null;
+            }
+        }
+        if (added.Count > 0)
+        {
+            Snackbar.Add(builder =>
+            {
+                builder.OpenElement(0, "strong");
+                builder.AddContent(1, added.Count == 1 ? "User added" : added.Count + " users added");
+                builder.CloseElement();
+                builder.OpenElement(2, "div");
+                builder.AddContent(3, (added.Count == 1 ? added[0].DisplayName + " is" : string.Join(", ", added.Select(u => u.DisplayName)) + " are") + " now on " + Tenant.Hostname + ".");
+                builder.CloseElement();
+            }, Severity.Success);
+        }
+        StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusName && dialogIsOpen)
+        {
+            focusName = false;
+            try
+            {
+                // The dialog's content may not be on the page yet on the render that opens it.
+                await Task.Delay(50);
+                await nameInput.FocusAsync();
+            }
+            catch (Exception)
+            {
+                // Not focusing the name field is harmless.
+            }
+        }
+    }
+
+    private void AddGroup(string group)
+    {
+        group = group?.Trim() ?? "";
+        if (group.Length == 0)
+        {
+            return;
+        }
+        // Use the tenant's spelling of a group that's already there, so it isn't made twice.
+        string known = (KnownGroups ?? new List<string>()).FirstOrDefault(g => string.Equals(g, group, StringComparison.OrdinalIgnoreCase));
+        if (!groups.Contains(group, StringComparer.OrdinalIgnoreCase))
+        {
+            groups.Add(known ?? group);
+        }
+        groupText = "";
+    }
+
+    private void OnGroupKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            AddGroup(groupText);
+        }
+        else if (e.Key == "Backspace" && groupText.Length == 0 && groups.Count > 0)
+        {
+            groups.RemoveAt(groups.Count - 1);
+        }
+    }
+
+    private async Task AddUser()
+    {
+        if (!CanAdd || Tenant == null)
+        {
+            return;
+        }
+        // A group still in the box counts too.
+        AddGroup(groupText);
+
+        adding = true;
+        error = null;
+        await Task.Yield();
+        try
+        {
+            User added = await SportalServiceInstance.AddUserAsync(Tenant.Hostname, name, email, subject, groups);
+            dialogIsOpen = false;
+            Snackbar.Add(builder =>
+            {
+                builder.OpenElement(0, "strong");
+                builder.AddContent(1, "User added");
+                builder.CloseElement();
+                builder.OpenElement(2, "div");
+                builder.AddContent(3, $"{added.DisplayName} is now on {Tenant.Hostname}" + (added.Groups.Length == 0 ? "." : $", in {added.Groups.Length} {(added.Groups.Length == 1 ? "group" : "groups")}."));
+                builder.CloseElement();
+            }, Severity.Success);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine("Couldn't add user " + subject + " to " + Tenant.Hostname + ": " + e.Message);
+            error = e is HttpRequestException || e is TaskCanceledException
+                ? "Sportal couldn't reach " + Tenant.Hostname + ". Check the connection and try again."
+                : e.Message;
+        }
+        finally
+        {
+            adding = false;
+        }
+    }
+}
