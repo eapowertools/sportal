@@ -36,17 +36,37 @@
                         <table class="sp-table">
                             <thead>
                                 <tr>
+                                    <th class="sp-grip-cell"><span class="sp-visually-hidden">Order</span></th>
                                     <th>Hostname</th>
                                     <th>API key</th>
                                     <th class="sp-actions"><span class="sp-visually-hidden">Actions</span></th>
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach (var tenant in tenants)
+                                @for (int i = 0; i < tenants.Length; i++)
                                 {
+                                    TenantData tenant = tenants[i];
+                                    int index = i;
                                     bool isDeleting = deletingTenants.Contains(tenant.Hostname) || SportalServiceInstance.IsDeleting(tenant.Hostname);
                                     bool isConfirming = !isDeleting && string.Equals(confirmingDelete, tenant.Hostname, StringComparison.OrdinalIgnoreCase);
-                                    <tr class="@(isDeleting ? "sp-row-busy" : isConfirming ? "sp-row-confirm" : null)">
+                                    bool canMove = CanReorder && !isDeleting && !isConfirming;
+                                    <tr @key="tenant.Hostname" class="@RowClass(tenant.Hostname, index, isDeleting, isConfirming)"
+                                        draggable="@(canMove ? "true" : "false")" data-sp-reorder="@(canMove ? "" : null)"
+                                        @ondragstart="@(() => StartDrag(tenant.Hostname))"
+                                        @ondragenter="@(() => DragOver(index))" @ondragover="@(() => DragOver(index))" @ondragover:preventDefault="true"
+                                        @ondrop="@(() => Drop(index))" @ondrop:preventDefault="true"
+                                        @ondragend="EndDrag">
+                                        <td class="sp-grip-cell">
+                                            @if (tenants.Length > 1)
+                                            {
+                                                <button class="sp-grip" data-sp-grip="@tenant.Hostname" disabled="@(!canMove)"
+                                                        aria-label="@($"Move {tenant.Hostname}, number {index + 1} of {tenants.Length}")"
+                                                        title="Drag to reorder, or use the up and down arrow keys"
+                                                        @onkeydown="@(e => MoveWithKey(e, tenant.Hostname, index))">
+                                                    <MudIcon Icon="@Icons.Material.Filled.DragIndicator" aria-hidden="true" />
+                                                </button>
+                                            }
+                                        </td>
                                         <td class="sp-host">
                                             <span class="sp-dot"></span>@tenant.Hostname
                                         </td>
@@ -85,6 +105,7 @@
                                 @if (addingTenant != null)
                                 {
                                     <tr class="sp-row-busy">
+                                        <td class="sp-grip-cell"></td>
                                         <td class="sp-host">
                                             <span class="sp-dot"></span>@addingTenant
                                         </td>
@@ -167,6 +188,104 @@
 
     // Hostname whose row is showing the "Delete this tenant?" confirmation, if any.
     string confirmingDelete;
+
+    // The tenant being dragged to a new place, and the row it would be dropped on.
+    string draggingTenant;
+    int? dropIndex;
+
+    // Tenants can't be moved while one is being added, as the list is about to change.
+    bool CanReorder => addingTenant == null && tenants != null && tenants.Length > 1;
+
+    string RowClass(string hostname, int index, bool isDeleting, bool isConfirming)
+    {
+        List<string> classes = new List<string>();
+        if (isDeleting) classes.Add("sp-row-busy");
+        else if (isConfirming) classes.Add("sp-row-confirm");
+        if (draggingTenant != null)
+        {
+            int from = Array.FindIndex(tenants, t => string.Equals(t.Hostname, draggingTenant, StringComparison.OrdinalIgnoreCase));
+            if (string.Equals(hostname, draggingTenant, StringComparison.OrdinalIgnoreCase)) classes.Add("sp-row-dragging");
+            else if (dropIndex == index) classes.Add(index < from ? "sp-drop-before" : "sp-drop-after");
+        }
+        return classes.Count == 0 ? null : string.Join(" ", classes);
+    }
+
+    void StartDrag(string hostname)
+    {
+        if (CanReorder)
+        {
+            draggingTenant = hostname;
+            dropIndex = null;
+        }
+    }
+
+    void DragOver(int index)
+    {
+        if (draggingTenant != null && dropIndex != index)
+        {
+            dropIndex = index;
+        }
+    }
+
+    async Task Drop(int index)
+    {
+        string hostname = draggingTenant;
+        EndDrag();
+        if (hostname != null)
+        {
+            await MoveTenant(hostname, index);
+        }
+    }
+
+    void EndDrag()
+    {
+        draggingTenant = null;
+        dropIndex = null;
+    }
+
+    async Task MoveWithKey(KeyboardEventArgs e, string hostname, int index)
+    {
+        int to = e.Key switch
+        {
+            "ArrowUp" => index - 1,
+            "ArrowDown" => index + 1,
+            "Home" => 0,
+            "End" => tenants.Length - 1,
+            _ => -1,
+        };
+        if (to < 0 || to >= tenants.Length || to == index)
+        {
+            return;
+        }
+        await MoveTenant(hostname, to);
+        await Task.Yield();
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("sportalFocusGrip", hostname);
+        }
+        catch (Exception)
+        {
+            // Losing focus on the handle is harmless.
+        }
+    }
+
+    async Task MoveTenant(string hostname, int to)
+    {
+        if (!CanReorder)
+        {
+            return;
+        }
+        try
+        {
+            SportalServiceInstance.MoveTenant(hostname, to);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine("Couldn't move tenant " + hostname + ": " + e.Message);
+            Snackbar.Add("Couldn't save the new tenant order: " + e.Message, Severity.Error);
+        }
+        tenants = await SportalServiceInstance.GetTenantDataAsync();
+    }
 
     string hostname;
     // Set once the hostname field loses focus, so the format error doesn't show while typing.

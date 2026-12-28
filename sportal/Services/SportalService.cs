@@ -327,6 +327,21 @@ namespace sportal.Services
 			}
 		}
 
+		// Moves the tenant to the given position in the list (0 is first) and saves the order, which the
+		// tenant drop-down on the main page follows.
+		internal void MoveTenant(string hostname, int toIndex)
+		{
+			lock (_tenantsLock)
+			{
+				if (!_tenants.MoveTenant(hostname, toIndex))
+				{
+					return;
+				}
+				SaveTenantData();
+			}
+			OnTenantsChanged();
+		}
+
 		internal bool IsDeleting(string hostname)
 		{
 			lock (_tenantsLock)
