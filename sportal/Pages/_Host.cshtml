@@ -45,6 +45,29 @@
         }).observe(document.getElementById("components-reconnect-modal"), { attributes: true, attributeFilter: ["class"] });
     </script>
 
+    <script>
+        // Dragging a tenant row in Settings: some browsers only start a drag that carries data.
+        document.addEventListener("dragstart", function (e) {
+            if (e.target.closest && e.target.closest("[data-sp-reorder]")) {
+                e.dataTransfer.effectAllowed = "move";
+                e.dataTransfer.setData("text/plain", "");
+            }
+        });
+        // On a tenant's drag handle, the arrow keys, Home and End move the tenant, so they mustn't also scroll the list.
+        document.addEventListener("keydown", function (e) {
+            if (e.target.closest && e.target.closest("[data-sp-grip]") && ["ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) {
+                e.preventDefault();
+            }
+        });
+        // Puts focus back on a tenant's drag handle after it's moved with the keyboard.
+        window.sportalFocusGrip = function (hostname) {
+            const grip = Array.from(document.querySelectorAll("[data-sp-grip]")).find(function (g) { return g.dataset.spGrip === hostname; });
+            if (grip) {
+                grip.focus();
+            }
+        };
+    </script>
+
     <script>window.blazorExtensions = {
             // Starts a Qlik session for the JWT's user, then opens the tenant in a new tab.
             // Returns "" on success, otherwise the HTTP status and whatever reason Qlik gave.

@@ -1649,3 +1649,56 @@ h6 {
 .add-user-persona-added {
     color: var(--qlik-forest-green);
 }
+
+/* Settings: tenants are reordered by dragging a row, or with the arrow keys on its handle. */
+.sp-table .sp-grip-cell {
+    width: 1%;
+    padding-right: 0;
+    padding-left: 8px;
+}
+
+.sp-grip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--qlik-gray);
+    cursor: grab;
+    vertical-align: middle;
+}
+
+.sp-grip:hover:not(:disabled) {
+    background: var(--qlik-pebble);
+    color: var(--qlik-deep-blue);
+}
+
+.sp-grip:focus-visible {
+    outline: 2px solid var(--qlik-deep-blue);
+    outline-offset: 1px;
+}
+
+.sp-grip:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.sp-table tbody tr[draggable="true"] {
+    cursor: grab;
+}
+
+.sp-table tbody tr.sp-row-dragging {
+    opacity: 0.45;
+}
+
+.sp-table tbody tr.sp-drop-before td {
+    box-shadow: inset 0 3px 0 var(--qlik-green);
+}
+
+.sp-table tbody tr.sp-drop-after td {
+    box-shadow: inset 0 -3px 0 var(--qlik-green);
+}
